@@ -11,6 +11,7 @@ Desktops get messy and tidying them by hand is tedious. The owner wants an app w
 - Optional: redraw the user's desktop icons to match the theme.
 - Persian UI in Anjoman Max. English UI in an Apple-like design with Space Grotesk and Inter.
 - MIT, bilingual repository, private until the owner publishes it.
+- Second round: a three-sided layout, layouts for two and three monitors, layouts the user builds, groups the user defines for programs and files, and restyled icons that change on the desktop only.
 
 ## Goals
 1. Choose, preview, arrange, put back. Four steps, no manual needed.
@@ -35,7 +36,9 @@ Moving an icon without a preview. Changing icons with no way back. Sending anyth
 .NET 8, C#, WPF. *(builder's call: the SDK is installed, WPF handles right-to-left text and custom drawing well)*
 
 ## Classifier
-Each icon gets one category: system, browser, chat, media, games, creative, development, office, tools, folders, files, other. Evidence, strongest first: system item, file type, executable name, Start menu path and publisher, words in the name. The user can correct a category and the correction is remembered.
+Each icon gets one category: system, browser, AI, social and chat, office, coding, engineering, creative, music and video, games, tools, folders, documents, pictures, recordings, project files, archives, other files, other. Evidence, strongest first: system item, file type, executable name, Start menu path and publisher, words in the name. 
+
+Groups build on this. The user can add groups, move icons between groups, send every file of one type to a group, and set the order. An icon moved by hand wins over a file-type rule, which wins over what was recognised. Deleting a group sends its icons back to what was recognised.
 
 ## Layouts
 Input: icons with categories, grid (work area, cell size), options. Output: one free cell per icon.
@@ -46,12 +49,25 @@ Input: icons with categories, grid (work area, cell size), options. Output: one 
 5. **Dock**: centred along the bottom.
 6. **Frame**: around the edges, leaving the wallpaper clear.
 7. **Circle** and **Heart**: shapes, off the grid.
+8. **Three sides**: left and right edges plus a dock at the top.
+9. **Rows**: one row per group.
+
+Two or more monitors, from left to right:
+- **Three sides**: far left, far right, and the dock split over two monitors or over the middle one.
+- **Rows**, **Long dock**, **Big frame**: the single-monitor idea spread over all of them.
+- **Clear main screen / Clear centre**: icons only where you do not work.
+- **Work and play**, **Apps and files**, **One job each**: each monitor has a purpose.
+- **Around the centre**, **Outer edges**, **Along the gap / Beside the centre**: columns where the eye expects them.
+
+**The user's own layouts** are areas on monitors. An area stores its sides as shares of the work area, so it survives another resolution. It names groups, or takes everything that has no area. Icons whose group has no area stay where they are. They are kept in `layouts.json`.
+
 Rules for every layout: no two icons overlap, all icons stay inside the work area, same input gives the same output. Pinned icons never move.
 
 ## Icon restyling
 - Extract 256 px artwork, separate the symbol from its plate, draw it on a glass tile with the wallpaper behind it. Proven in `spikes/icon-themes`.
 - Shortcuts: change the icon location in the `.lnk`. Recycle Bin: per-user registry value. Ordinary files: left alone, because Windows sets their icon per file type.
 - Shortcuts in the shared Public desktop need admin: ask once, change all together, and explain why. If refused, do the rest.
+- **Only the desktop changes.** Windows uses desktop shortcuts to represent their app, so their icon also appears on the taskbar and in Start. Those places ask for another picture size than the desktop does. The `.ico` therefore holds the new look at the desktop's size and the original artwork at every other size. When desktop icons are as small as the taskbar's, the two cannot differ, and the app says so.
 - Originals are written to disk **before** the first change. "Put back" restores them exactly.
 - Wallpaper or positions changed: offer to redraw.
 
@@ -62,7 +78,8 @@ Explorer not responding, a locked shortcut or a missing icon skips that item and
 Unit tests for every layout rule and the classifier; round-trip tests for snapshots and shortcut restore on throwaway files; manual check on the real desktop only with the owner's OK.
 
 ## Builder's calls
-- First version arranges the primary monitor; icons on other monitors stay where they are.
+- The first screen starts with the number of monitors that are connected. Layouts for more monitors can be looked at on imagined copies of the main one, but not applied.
+- Layouts for several monitors follow common advice for such desks (main work in the centre or on the main display, chat and media on one side, reference and files on the other). No source describes icon layouts as such.
 - The app opens in Persian when Windows is in Persian, otherwise in English. One click switches.
 - Circle and Heart need Windows' "Align icons to grid" off. The app turns it off for those two, says so, and "Put back" restores it. "Auto arrange" is handled the same way for every layout.
 - No background process. Deskchin checks the wallpaper when it opens and offers a redraw; an automatic redraw can come later.

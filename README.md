@@ -15,11 +15,14 @@ Deskchin arranges your Windows desktop icons in the layout you pick. Free, open 
 
 ## What it does
 
-- **Pick a layout first:** columns, groups, four zones, minimal, dock, frame, circle or heart.
-- **Know your apps:** it recognises browsers, chat apps, games, work tools and files, and groups them.
+- **Pick a layout first:** columns, three sides, rows, groups, four zones, minimal, dock, frame, circle or heart.
+- **Use every monitor:** layouts for two and three monitors, such as one column on each far edge with a dock in between.
+- **Make your own layout:** draw areas on a picture of your desktop and choose what goes in each one.
+- **Know your apps and files:** it recognises engineering, social, work, games, documents, pictures and more.
+- **Group them your way:** make your own groups, drag icons between them, choose their order, or put every PDF in one group.
 - **Show before it moves:** you see the result before any icon changes place.
 - **Put everything back:** your previous arrangement is saved every time.
-- **Keep or correct:** click an icon to pin it where it is, or right-click to move it to another group.
+- **Keep what you like:** click an icon in the preview to pin it where it is.
 - **Two looks:** Glass for light and Graphite for dark. It can redraw your desktop icons to match.
 - **Two languages:** Persian and English, with one click between them.
 - **Stay on your PC:** nothing is uploaded, and your files are never moved.
@@ -33,7 +36,9 @@ Windows 10 (1809 or later) or Windows 11.
 - Glass and Graphite icons are drawn over your wallpaper. If you change the wallpaper, Deskchin offers to redraw them.
 - Shortcuts shared by everyone on the PC need admin access once. Say no and they simply stay as they are.
 - Ordinary files and folders keep their icons, and Windows' small shortcut arrow stays.
-- Only icons on the main monitor are arranged.
+- Restyled icons change on the desktop only. Start and the taskbar keep the original ones, unless your desktop icons are set to a size as small as the taskbar's.
+- You can look at two- and three-monitor layouts with one monitor connected, and arrange once the others are plugged in.
+- Support for several monitors is new. It is covered by automatic tests but has not been tried on many real setups, so [reports](https://github.com/ItzBamdad/deskchin/issues) are welcome.
 
 ## Build it
 

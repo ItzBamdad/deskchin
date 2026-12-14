@@ -40,11 +40,12 @@
         <DockPanel Grid.Column="2" Margin="0,10,0,24">
           <StackPanel DockPanel.Dock="Bottom"><Button x:Name="ArrangeButton" Style="{StaticResource HotButton}" Click="OnArrange" /><Button x:Name="PutBackButton" Style="{StaticResource Soft}" Margin="0,10,0,0" Click="OnPutBack" /></StackPanel>
           <StackPanel DockPanel.Dock="Bottom" Margin="0,20,0,26"><CheckBox x:Name="LookSwitch" Style="{StaticResource Switch}" Checked="OnLookSwitch" Unchecked="OnLookSwitch" /><TextBlock x:Name="LookNote" Style="{StaticResource QuietText}" FontSize="13" LineHeight="21" Margin="0,8,0,0" /></StackPanel>
-          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"><StackPanel>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Margin="0,0,-14,0"><StackPanel Margin="0,0,14,0">
             <Button x:Name="BackButton" Style="{StaticResource Soft}" Height="36" Padding="14,0" HorizontalAlignment="Left" Click="OnBack"><StackPanel Orientation="Horizontal"><Path Data="M5,0 L0,5 L5,10" Stroke="{DynamicResource Ink}" StrokeThickness="1.6" VerticalAlignment="Center" /><TextBlock x:Name="BackText" Margin="9,0,0,0" /></StackPanel></Button>
             <TextBlock x:Name="LayoutName" Style="{StaticResource Head}" FontSize="36" Margin="0,18,0,2" /><TextBlock x:Name="LayoutNote" Style="{StaticResource QuietText}" FontSize="15" />
+            <TextBlock x:Name="WindowsNote" Style="{StaticResource QuietText}" FontSize="13" LineHeight="21" Margin="0,10,0,0" />
             <WrapPanel Margin="0,12,0,0"><Button x:Name="EditOwn" Style="{StaticResource SmallButton}" Click="OnEditOwn" /><Button x:Name="EditGroups" Style="{StaticResource SmallButton}" Click="OnGroups" /></WrapPanel>
-            <StackPanel x:Name="GroupList" Margin="0,12,0,0" /><TextBlock x:Name="WindowsNote" Style="{StaticResource QuietText}" FontSize="13" LineHeight="21" Margin="0,16,0,0" />
+            <StackPanel x:Name="GroupList" Margin="0,12,0,0" />
           </StackPanel></ScrollViewer>
         </DockPanel>
       </Grid>

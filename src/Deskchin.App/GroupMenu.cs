@@ -11,6 +11,6 @@ static class GroupMenu
         if (!desk.Groups.Icons.ContainsKey(icon.Id)) return;
         menu.Items.Add(new Separator()); Add(Text.Automatic, false, null);
 
-        void Add(string name, bool current, string? id) { var m = new MenuItem { Header = new TextBlock { Text = name }, IsCheckable = true, IsChecked = current }; System.Windows.Automation.AutomationProperties.SetName(m, name); m.Click += (_, _) => choose(id); menu.Items.Add(m); }
+        void Add(string name, bool current, string? id) { var m = new MenuItem { Header = new TextBlock { Text = name }, IsChecked = current }; System.Windows.Automation.AutomationProperties.SetName(m, name); m.Click += (_, _) => choose(id); menu.Items.Add(m); }
     }
 }
