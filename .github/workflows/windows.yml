@@ -5,7 +5,7 @@ on:
   workflow_call:
   push: { branches: [windows-setup] }
 permissions: { contents: read }
-concurrency: { group: windows-installer, cancel-in-progress: true }
+concurrency: { group: "windows-installer-${{ github.sha }}" }
 env: { DOTNET_NOLOGO: "true", DOTNET_CLI_TELEMETRY_OPTOUT: "true" }
 jobs:
   build:

@@ -51,7 +51,6 @@ The pictures use a made-up desktop.
 ## Good to know
 
 - Glass and Graphite icons are drawn over your wallpaper. If you change the wallpaper, Deskchin offers to redraw them.
-- Changed the display scaling in Windows? Sign out and in once before you redraw the icons. Until then Windows itself keeps showing icons at the old size.
 - Shortcuts shared by everyone on the PC need admin access once. Say no and they simply stay as they are.
 - Ordinary files and folders keep their icons, and Windows' small shortcut arrow stays.
 - Restyled icons change on the desktop only. Start and the taskbar keep the original ones, unless your desktop icons are set to a size as small as the taskbar's.

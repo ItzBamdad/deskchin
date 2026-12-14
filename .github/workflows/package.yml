@@ -5,7 +5,7 @@ on:
   workflow_call:
   push: { branches: [mac-linux] }
 permissions: { contents: read }
-concurrency: { group: package, cancel-in-progress: true }
+concurrency: { group: "package-${{ github.sha }}" }          # each commit keeps its own result; a cancelled run shows up as a red cross
 env: { DOTNET_NOLOGO: "true", DOTNET_CLI_TELEMETRY_OPTOUT: "true" }
 jobs:
   mac:

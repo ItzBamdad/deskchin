@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push: { branches: [mac-linux] }
 permissions: { contents: read }
-concurrency: { group: live, cancel-in-progress: true }
+concurrency: { group: "live-${{ github.sha }}" }
 env: { DESKCHIN_LIVE_CHECK: "yes", DOTNET_NOLOGO: "true", DOTNET_CLI_TELEMETRY_OPTOUT: "true" }
 jobs:
   mac:
