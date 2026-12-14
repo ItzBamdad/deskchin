@@ -55,22 +55,31 @@ public sealed partial class GnomeDesktop : IDesktop, IIconSlot
     [GeneratedRegex(@"'(\w+)': <?(-?[\d.]+(?:e[+-]?\d+)?)")] private static partial Regex Pair();
 
     /// <summary>Reads the monitors from what the extension tells its own desktop program.</summary>
-    internal static List<Monitor> Monitors(string answer)
+    /// <param name="swapped">Older versions of the extension leave the room for the dock on the wrong side when the language is read from the right.</param>
+    internal static List<Monitor> Monitors(string answer, bool swapped = false)
     {
         var all = new List<Dictionary<string, double>>();
         foreach (Match m in Pair().Matches(answer)) { if (all.Count == 0 || all[^1].ContainsKey(m.Groups[1].Value)) all.Add([]); all[^1][m.Groups[1].Value] = double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture); }
         return all.Where(a => a.ContainsKey("width") && a.ContainsKey("height")).Select(a =>
         {
-            int V(string key) => (int)a.GetValueOrDefault(key); var bounds = new Area(V("x"), V("y"), V("width"), V("height"));
-            var work = new Area(bounds.Left + V("marginLeft"), bounds.Top + V("marginTop"), bounds.Width - V("marginLeft") - V("marginRight"), bounds.Height - V("marginTop") - V("marginBottom"));
+            int V(string key) => (int)a.GetValueOrDefault(key); int before = V(swapped ? "marginRight" : "marginLeft"), after = V(swapped ? "marginLeft" : "marginRight"); var bounds = new Area(V("x"), V("y"), V("width"), V("height"));
+            var work = new Area(bounds.Left + before, bounds.Top + V("marginTop"), bounds.Width - before - after, bounds.Height - V("marginTop") - V("marginBottom"));
             var zoom = a.TryGetValue("scaleFactor", out var s) ? s : a.GetValueOrDefault("zoom", 1); return new Monitor(bounds, work, zoom < 1 ? 1 : zoom, V("monitorIndex") == V("primaryMonitor"));
         }).OrderBy(m => m.Bounds.Left).ThenBy(m => m.Bounds.Top).ToList();
+    }
+
+    static bool? _swapped;
+    static bool Swaps()
+    {
+        var code = new[] { Path.Combine(Home, ".local/share"), "/usr/local/share", "/usr/share" }.Select(f => f + "/gnome-shell/extensions/ding@rastersoft.com/app/desktopGrid.js").FirstOrDefault(File.Exists);
+        try { if (code is null || File.ReadAllText(code).Contains("leftToRight", StringComparison.Ordinal)) return false; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+        return Command.Run("gjs", ["-c", "imports.gi.versions.Gtk = '3.0'; const Gtk = imports.gi.Gtk; print(Gtk.get_locale_direction() === Gtk.TextDirection.RTL ? 'RTL' : 'LTR')"]).Out.Contains("RTL", StringComparison.Ordinal);      // the extension runs in gjs too
     }
 
     static List<Monitor> Monitors()
     {
         var r = Command.Run("gdbus", ["call", "--session", "--dest", "com.rastersoft.dingextension", "--object-path", "/com/rastersoft/dingextension/control", "--method", "org.gtk.Actions.Describe", "desktopGeometry"]);
-        var all = r.Ok ? Monitors(r.Out) : []; if (all.Count == 0) throw new DesktopException(Trouble.NoIcons, r.Error.Trim());
+        var all = r.Ok ? Monitors(r.Out, _swapped ??= Swaps()) : []; if (all.Count == 0) throw new DesktopException(Trouble.NoIcons, r.Error.Trim());
         return all.Any(m => m.Main) ? all : all.Select((m, n) => m with { Main = n == 0 }).ToList();
     }
 

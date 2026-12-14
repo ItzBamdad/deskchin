@@ -21,6 +21,13 @@ public class LinuxTests
         var all = GnomeDesktop.Monitors(real); Assert.Equal(2, all.Count); Assert.Equal(new Area(66, 32, 1854, 1048), all[0].Work); Assert.Equal(new Area(1920, 0, 1600, 900), all[1].Work); Assert.Equal([true, false], all.Select(m => m.Main));
     }
 
+    [Fact] public void Finds_the_dock_on_the_side_the_older_extension_puts_it()
+    {
+        // Persian Ubuntu 24.04 reported the 66 pixels on the right, where the dock is, but started its icons 66 pixels from the left.
+        var persian = Geometry.Replace("'marginLeft': <66.0>, 'marginRight': <0.0>", "'marginLeft': <0.0>, 'marginRight': <66.0>");
+        Assert.Equal(new Area(66, 32, 1854, 1048), GnomeDesktop.Monitors(persian, true)[0].Work); Assert.Equal(new Area(0, 32, 1854, 1048), GnomeDesktop.Monitors(persian)[0].Work);
+    }
+
     [Fact] public void Saves_the_same_positions_the_extension_saves()
     {
         // Seen on a real Ubuntu desktop: 68,34 / 68,150 / 68,266 / 68,383 / 68,499 / 68,616.

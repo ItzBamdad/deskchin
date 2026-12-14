@@ -179,7 +179,7 @@ public sealed partial class KdeDesktop : IDesktop, IIconSlot
         if (p.Desks.Count(x => x.Type == FolderView) > 1) { var home = Homes(); icons = icons.Where(i => home.GetValueOrDefault(Path.GetFileName(i.Path), d.Screen) == d.Screen).ToList(); }
         var seats = new Dictionary<string, Seat>(); var saved = sorted ? [] : Places(d).Cells;
         foreach (var i in icons) if (saved.TryGetValue(Path.GetFileName(i.Path), out var at)) { var (c, r) = Cell(d, g, at.Line, at.At); seats[i.Id] = new(0, c, r); }
-        var missing = Order(icons, CultureInfo.CurrentCulture).Select(i => i.Id).Where(id => !seats.ContainsKey(id)).ToList(); Cells.Fill(seats, missing, 0, g, d.Rows, d.FromRight);
+        var missing = Order(icons, CultureInfo.CurrentUICulture).Select(i => i.Id).Where(id => !seats.ContainsKey(id)).ToList(); Cells.Fill(seats, missing, 0, g, d.Rows, d.FromRight);
         var flags = DesktopState.SnapFlag | (sorted ? DesktopState.AutoArrangeFlag : 0) | ((uint)(d.SortMode + 1) & 0xff) << 8;
         return new(icons.Select(i => { var s = seats[i.Id]; var at = g.At(s.Column, s.Row); return i with { X = at.X, Y = at.Y, Category = Classifier.Classify(i) }; }).ToList(), [screen], Sizes[Math.Clamp(d.IconSize, 0, Sizes.Length - 1)], flags) { FixedGrid = true };
     }

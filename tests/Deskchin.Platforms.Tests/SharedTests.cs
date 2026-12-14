@@ -92,4 +92,10 @@ public class SharedTests
         }
         Text.Fa = false; Text.On = Os.Windows;
     }
+
+    [Fact] public void Finds_the_icon_a_mac_file_carries()
+    {
+        byte[] icon = [.. "icns"u8, 0, 0, 0, 12, 1, 2, 3, 4], start = [0, 0, 1, 0, .. "icns"u8, 0x7f, 0, 0, 0];                         // the name also stands alone in the list at the end of a fork
+        Assert.Equal(icon, Deskchin.Platforms.Mac.MacDesktop.Icns([.. start, .. icon, 9, 9, .. "icns"u8])); Assert.Null(Deskchin.Platforms.Mac.MacDesktop.Icns(start)); Assert.Null(Deskchin.Platforms.Mac.MacDesktop.Icns(null));
+    }
 }

@@ -8,6 +8,8 @@ public static class Platform
 {
     public static (IDesktop Desktop, Os Os) Connect(string dataFolder)
     {
+        // Scripts and settings need plain numbers. A Persian system would write 1.5 as 1٫5.
+        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
         if (OperatingSystem.IsMacOS()) return (new Mac.MacDesktop(dataFolder), Os.Mac);
         var name = (Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP") ?? "").ToUpperInvariant().Split(':');
         if (name.Contains("KDE")) return (new Linux.KdeDesktop(dataFolder), Os.Kde);

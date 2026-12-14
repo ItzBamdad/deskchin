@@ -191,19 +191,29 @@ public sealed partial class MacDesktop : IDesktop, IIconSlot
 
     string ArtFile(string path) => Path.Combine(_cache, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(path + "|" + Stamp(path) + Dress(path))))[..20].ToLowerInvariant() + ".png");
     /// <summary>Tells one custom icon from another. Giving a file an icon does not change its date.</summary>
-    static string Dress(string path) => OperatingSystem.IsMacOS() && Attribute(path, Info) is { Length: >= 10 } i && (i[8] & 4) != 0 && Attribute(path, Fork) is { } fork ? "|" + Convert.ToHexString(SHA256.HashData(fork)) : "";
+    static string Dress(string path) => Worn(path) is { } fork ? "|" + Convert.ToHexString(SHA256.HashData(fork)) : "";
+    static byte[]? Worn(string path) => OperatingSystem.IsMacOS() && Attribute(path, Info) is { Length: >= 10 } i && (i[8] & 4) != 0 ? Attribute(path, Fork) : null;
+    /// <summary>The icon inside a resource fork: "icns", its length, then the pictures.</summary>
+    internal static byte[]? Icns(byte[]? fork)
+    {
+        if (fork is null) return null; var all = fork.AsSpan();
+        for (var at = 0; all[at..].IndexOf("icns"u8) is >= 0 and var next; at += next + 4) { var one = all[(at + next)..]; if (one.Length > 8 && System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(one[4..]) is > 8 and var size && size <= one.Length) return one[..size].ToArray(); }
+        return null;
+    }
     static long Stamp(string path) { try { return Directory.Exists(path) ? Directory.GetLastWriteTimeUtc(path).Ticks : File.GetLastWriteTimeUtc(path).Ticks; } catch (IOException) { return 0; } }
 
     /// <summary>Saves the icon of every new item in one go, and finds out what the aliases point at. Starting a script for each icon would take seconds.</summary>
     Dictionary<string, string> Prepare(List<Item> items)
     {
-        Directory.CreateDirectory(_cache); var jobs = items.Select(i => new { path = i.Path, png = File.Exists(ArtFile(i.Path)) ? "" : ArtFile(i.Path), alias = i.Class == "alias file" }).Where(j => j.png.Length > 0 || j.alias).ToList();
+        Directory.CreateDirectory(_cache); var jobs = items.Select(i => new { path = i.Path, png = File.Exists(ArtFile(i.Path)) ? "" : ArtFile(i.Path), icon = Own(i.Path), alias = i.Class == "alias file" }).Where(j => j.png.Length > 0 || j.alias).ToList();
         var targets = new Dictionary<string, string>(); foreach (var i in items.Where(i => i.Class == "internet location file" || Path.GetExtension(i.Path) is ".webloc" or ".url")) targets[i.Path] = Address(i.Path);
         if (jobs.Count == 0) return targets;
         var list = Path.Combine(_cache, "jobs.json"); File.WriteAllText(list, JsonSerializer.Serialize(jobs));
         foreach (var (path, target) in JsonSerializer.Deserialize<Dictionary<string, string>>(Java(SaveIcons, list)) ?? []) targets[path] = target;
-        return targets;
+        foreach (var j in jobs.Where(j => j.icon.Length > 0)) File.Delete(j.icon); return targets;
     }
+    /// <summary>For a while after an icon was changed, macOS answers with the old one. So an icon that a file carries itself is read from the file.</summary>
+    string Own(string path) { var art = ArtFile(path); if (File.Exists(art) || Icns(Worn(path)) is not { } icon) return ""; File.WriteAllBytes(art + ".icns", icon); return art + ".icns"; }
 
     // 256 = do not ask the user anything, 512 = do not connect to a server.
     const string SaveIcons = """
@@ -218,7 +228,7 @@ public sealed partial class MacDesktop : IDesktop, IIconSlot
         function run(a) {
           var jobs = JSON.parse(ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(a[0], $.NSUTF8StringEncoding, $()))), w = $.NSWorkspace.sharedWorkspace, out = {};
           jobs.forEach(function (j) {
-            try { if (j.png) png(w.iconForFile(j.path), 256, j.png); } catch (e) {}
+            try { if (j.png) { var own = j.icon ? $.NSImage.alloc.initWithContentsOfFile(j.icon) : null; png(own && !own.isNil() ? own : w.iconForFile(j.path), 256, j.png); } } catch (e) {}
             if (j.alias) try { var t = $.NSURL.URLByResolvingAliasFileAtURLOptionsError($.NSURL.fileURLWithPath(j.path), 256 | 512, $()); if (!t.isNil()) out[j.path] = ObjC.unwrap(t.path); } catch (e) {}
           });
           return JSON.stringify(out);
