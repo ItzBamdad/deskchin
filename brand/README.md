@@ -80,6 +80,10 @@ Three icons are in place and the fourth is on its way. The same orange tile sits
 
 Orange means one thing: the item being moved, or the button that moves it. Never put white text on it, the contrast is too low. Use the dark text colour.
 
+## Social media
+
+Profile picture, banners, posts, bios and captions are in [`social/`](social/README.md). Every picture is half Graphite, half Glass, cut by a line that leans 14° like the orange tile.
+
 ## Type
 
 | | Headings | Interface text |
