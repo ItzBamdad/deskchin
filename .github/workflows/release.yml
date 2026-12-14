@@ -1,0 +1,21 @@
+# A tag such as v0.1.0 builds and tries the files for every system, then attaches them to a draft release. A person publishes the draft.
+name: Release
+on: { push: { tags: ["v*"] } }
+permissions: { contents: read }
+jobs:
+  windows: { uses: ./.github/workflows/windows.yml }
+  mac-and-linux: { uses: ./.github/workflows/package.yml }
+  attach:
+    needs: [windows, mac-and-linux]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", TAG: "${{ github.ref_name }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: built }
+      - run: |
+          mkdir files; find built/windows built/mac built/linux -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.deb' -o -name '*.tar.gz' \) -exec mv {} files/ \;
+          cd files; sha256sum * | tee SHA256SUMS.txt; test "$(ls | wc -l)" = 11; cd ..
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --draft --verify-tag --title "Deskchin ${TAG#v}" --notes-file "docs/releases/$TAG.md"
+          gh release upload "$TAG" files/* --clobber

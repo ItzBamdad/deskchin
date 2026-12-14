@@ -2,13 +2,14 @@
 name: Package
 on:
   workflow_dispatch:
+  workflow_call:
   push: { branches: [mac-linux] }
 permissions: { contents: read }
 concurrency: { group: package, cancel-in-progress: true }
 env: { DOTNET_NOLOGO: "true", DOTNET_CLI_TELEMETRY_OPTOUT: "true" }
 jobs:
   mac:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[package]')
+    if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' || contains(github.event.head_commit.message, '[package]')
     runs-on: macos-26
     timeout-minutes: 15
     steps:
@@ -24,7 +25,7 @@ jobs:
         if: always()
         with: { name: mac, path: "dist/*.dmg\nseen/*", retention-days: 7 }
   linux:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[package]')
+    if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' || contains(github.event.head_commit.message, '[package]')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
