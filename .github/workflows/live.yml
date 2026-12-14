@@ -25,7 +25,7 @@ jobs:
         with: { name: live-mac, path: out, retention-days: 3 }
   linux:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[live]') || contains(github.event.head_commit.message, '[live-linux]')
-    strategy: { fail-fast: false, matrix: { os: [ubuntu-24.04, ubuntu-26.04], desktop: [gnome, kde] } }
+    strategy: { fail-fast: false, matrix: { os: [ubuntu-24.04, ubuntu-26.04], desktop: [gnome, kde], language: [C, fa] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
@@ -34,6 +34,10 @@ jobs:
         with: { dotnet-version: 8.0.x }
       - run: dotnet test tests/Deskchin.Platforms.Tests -v q
       - run: dotnet publish tests/Deskchin.LiveCheck -c Release -o live -v q && dotnet publish src/Deskchin.Ui -c Release -o ui -v q
+      - if: matrix.language == 'fa'
+        run: |
+          sudo apt-get update -q; for p in locales language-pack-fa language-pack-gnome-fa qttranslations5-l10n qt6-translations-l10n; do sudo apt-get install -yq $p > /dev/null 2>&1 || echo "no $p"; done
+          sudo locale-gen fa_IR.UTF-8; ls /usr/share/qt5/translations/*_fa.qm /usr/share/qt6/translations/*_fa.qm || true; { echo LANG=fa_IR.UTF-8; echo LANGUAGE=fa:en; } >> $GITHUB_ENV
       - if: matrix.desktop == 'gnome'
         run: |
           sudo apt-get update -q; for p in gnome-shell nautilus gvfs gvfs-daemons dbus-x11 libglib2.0-bin yaru-theme-icon xwayland gir1.2-gtk-4.0 gnome-shell-extension-desktop-icons-ng gnome-shell-extension-ubuntu-dock ubuntu-wallpapers; do sudo apt-get install -yq $p > /dev/null 2>&1 || echo "no $p"; done
@@ -48,4 +52,4 @@ jobs:
         run: mv log.txt out/ || true
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "live-${{ matrix.desktop }}-${{ matrix.os }}", path: out, retention-days: 3 }
+        with: { name: "live-${{ matrix.desktop }}-${{ matrix.os }}-${{ matrix.language }}", path: out, retention-days: 3 }

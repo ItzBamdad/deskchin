@@ -52,6 +52,27 @@ public class LinuxTests
         var column = alignment == 1 ? 12 : 4; Assert.Equal(arrangement == 0 ? (2, column) : (column, 2), back.Cells["a, b.csv"]);
     }
 
+    [Theory]
+    [InlineData("fa_IR.UTF-8", null, "fa", true)] [InlineData("fa_IR.UTF-8", "fa:en", "fa", true)] [InlineData("fa_IR.UTF-8", null, "", false)]     // KDE stays as it is when Qt does not speak Persian
+    [InlineData("en_US.UTF-8", null, "fa", false)] [InlineData("fa_IR.UTF-8", "en_US:fa", "fa", false)] [InlineData("en_US.UTF-8", "fa", "fa", true)] [InlineData("de_DE.UTF-8", null, "de", false)] [InlineData("C.UTF-8", null, "fa", false)] [InlineData(null, null, "fa", false)]
+    public void Knows_when_plasma_is_turned_around(string? lang, string? language, string has, bool turned) => Assert.Equal(turned, KdeDesktop.RightToLeft(v => v switch { "LANG" => lang, "LANGUAGE" => language, _ => null }, l => l == has));
+
+    [Theory] [InlineData(0, true)] [InlineData(1, false)]
+    public void A_turned_around_plasma_counts_from_the_other_side(int alignment, bool right)
+    {
+        var d = Kde(alignment: alignment) with { Mirrored = true }; var g = KdeDesktop.Measure(Plasma("6.6.7", 18, 46, true), d).Grid;
+        Assert.Equal((0, right ? 16 : 0), KdeDesktop.Places(d with { Positions = KdeDesktop.Compose(d, g, false, [("a.txt", 0, 0)]) }).Cells["a.txt"]);
+        Assert.Equal(right ? 1920 : 17 * 112, g.Left + g.Width);                                                                              // the last cell touches the right edge
+    }
+
+    [Fact] public void Predicts_the_order_plasma_starts_with()
+    {
+        DesktopIcon I(string name, IconKind kind = IconKind.File) => new(name, name, name, kind, 0, 0);
+        DesktopIcon[] all = [I("a, b.csv"), I("Files"), I("budget.xlsx"), I("100%.md"), I("Work", IconKind.Folder)];
+        Assert.Equal(["Work", "100%.md", "Files", "a, b.csv", "budget.xlsx"], KdeDesktop.Order(all, System.Globalization.CultureInfo.InvariantCulture).Select(i => i.Name));   // seen on a machine without a language
+        Assert.Equal(["Work", "100%.md", "a, b.csv", "budget.xlsx", "Files"], KdeDesktop.Order(all, new("en-US")).Select(i => i.Name));
+    }
+
     [Fact] public void Reads_the_older_plain_list() => Assert.Equal((4, 8), KdeDesktop.Places(Kde(positions: @"9,17,desktop:/notes.txt,4,8,desktop:/a\\, b.csv,0,1")).Cells["notes.txt"]);
 
     [Theory]

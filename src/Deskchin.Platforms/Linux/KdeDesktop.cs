@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -51,6 +52,9 @@ public sealed partial class KdeDesktop : IDesktop, IIconSlot
     {
         public string Key => $"{Width}x{Height}";
         public bool Rows => Arrangement == 0;
+        /// <summary>Plasma turns its whole desktop around for a language that is read from the right.</summary>
+        public bool Mirrored { get; init; }
+        public bool FromRight => Alignment == 1 != Mirrored;
     }
     /// <param name="Unit">The height of Plasma's text, which its spacing comes from.</param>
     internal sealed record Plasma(string Version, int Unit, List<View> Desks, List<Panel> Panels) { public bool Old => Version.StartsWith("5.", StringComparison.Ordinal); }
@@ -69,8 +73,28 @@ public sealed partial class KdeDesktop : IDesktop, IIconSlot
     static (Plasma Plasma, View View) Connect()
     {
         var answer = Script(Ask) ?? throw new DesktopException(Trouble.NotShown, "Plasma did not answer."); var plasma = answer.Deserialize<Plasma>(Read1)!;
+        if (Mirrors(plasma.Old)) plasma = plasma with { Desks = plasma.Desks.Select(d => d with { Mirrored = true }).ToList() };
         var showing = plasma.Desks.Where(d => d.Type == FolderView).OrderBy(d => d.Screen).ToList(); if (showing.Count == 0) throw new DesktopException(Trouble.NoIcons);
         var home = showing.Count == 1 ? [] : Homes(); return (plasma, showing.OrderByDescending(d => home.Values.Count(s => s == d.Screen)).ThenBy(d => d.Screen).First());
+    }
+
+    static bool Mirrors(bool old)
+    {
+        Dictionary<string, string> its = [];
+        try { if (Command.Run("pgrep", ["-x", "-n", "plasmashell"]).Out.Trim() is { Length: > 0 } id) its = File.ReadAllText($"/proc/{id}/environ").Split('\0').Where(v => v.Contains('=')).Select(v => v.Split('=', 2)).DistinctBy(v => v[0]).ToDictionary(v => v[0], v => v[1]); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        string[] folders = old ? ["/usr/share/qt5/translations", "/usr/share/qt/translations", "/usr/lib/qt5/translations", "/usr/lib/qt/translations"] : ["/usr/share/qt6/translations", "/usr/lib/qt6/translations", "/usr/lib64/qt6/translations"];
+        return RightToLeft(v => its.Count > 0 ? its.GetValueOrDefault(v) : Environment.GetEnvironmentVariable(v), l => folders.Any(f => File.Exists($"{f}/qt_{l}.qm") || File.Exists($"{f}/qtbase_{l}.qm")));
+    }
+    /// <summary>The way KDE decides it: the first of the user's languages that Qt has a translation for.</summary>
+    internal static bool RightToLeft(Func<string, string?> setting, Func<string, bool> translated)
+    {
+        var main = new[] { "LC_ALL", "LC_MESSAGES", "LANG" }.Select(setting).FirstOrDefault(v => !string.IsNullOrEmpty(v)) ?? "C"; if (main.Split('.')[0] is "C" or "POSIX") return false;
+        foreach (var one in (setting("LANGUAGE") is { Length: > 0 } list ? list : main).Split(':', StringSplitOptions.RemoveEmptyEntries).Select(l => l.Split('.', '@')[0]))
+        {
+            var plain = one.Split('_')[0]; if (plain == "en") return false;
+            if (translated(one) || translated(plain)) return plain is "fa" or "ar" or "he" or "iw" or "ur" or "ps" or "ckb" or "ug" or "yi" or "sd" or "dv";
+        }
+        return false;
     }
 
     /// <summary>On several monitors, Plasma remembers which one each icon belongs to.</summary>
@@ -110,7 +134,8 @@ public sealed partial class KdeDesktop : IDesktop, IIconSlot
         // Plasma writes down how many cells it has in a line. Trust that when it is close; it may be from before a change of icon size.
         if (Places(d).Line is { } told && Math.Abs(told - (d.Rows ? columns : rows)) <= 1) { if (d.Rows) columns = told; else rows = told; }
         int cw = work.Width / columns, ch = work.Height / rows;
-        return new(new(work.Left, work.Top, columns * cw, rows * ch, cw, ch, (cw - icon) / 2, 2 * small), new(d.X, d.Y, d.Width, d.Height), new(d.X, d.Y), true);
+        var first = work.Left + (d.FromRight ? work.Width - columns * cw : 0);                                                      // what is left over stays at the far end
+        return new(new(first, work.Top, columns * cw, rows * ch, cw, ch, (cw - icon) / 2, 2 * small), new(d.X, d.Y, d.Width, d.Height), new(d.X, d.Y), true);
     }
 
     static Dictionary<string, List<string>> Saved(View d)
@@ -131,8 +156,8 @@ public sealed partial class KdeDesktop : IDesktop, IIconSlot
     }
 
     /// <summary>Lines run across the screen or down it, and start at the left or the right.</summary>
-    static (int Column, int Row) Cell(View d, Grid g, int line, int at) { var (c, r) = d.Rows ? (at, line) : (line, at); return (Math.Clamp(d.Alignment == 1 ? g.Columns - 1 - c : c, 0, g.Columns - 1), Math.Clamp(r, 0, g.Rows - 1)); }
-    static (int Line, int At) Line(View d, Grid g, int column, int row) { if (d.Alignment == 1) column = g.Columns - 1 - column; return d.Rows ? (row, column) : (column, row); }
+    static (int Column, int Row) Cell(View d, Grid g, int line, int at) { var (c, r) = d.Rows ? (at, line) : (line, at); return (Math.Clamp(d.FromRight ? g.Columns - 1 - c : c, 0, g.Columns - 1), Math.Clamp(r, 0, g.Rows - 1)); }
+    static (int Line, int At) Line(View d, Grid g, int column, int row) { if (d.FromRight) column = g.Columns - 1 - column; return d.Rows ? (row, column) : (column, row); }
 
     /// <summary>The whole positions setting with this screen size's part replaced.</summary>
     internal static string Compose(View d, Grid g, bool old, IEnumerable<(string Name, int Column, int Row)> cells)
@@ -154,10 +179,14 @@ public sealed partial class KdeDesktop : IDesktop, IIconSlot
         if (p.Desks.Count(x => x.Type == FolderView) > 1) { var home = Homes(); icons = icons.Where(i => home.GetValueOrDefault(Path.GetFileName(i.Path), d.Screen) == d.Screen).ToList(); }
         var seats = new Dictionary<string, Seat>(); var saved = sorted ? [] : Places(d).Cells;
         foreach (var i in icons) if (saved.TryGetValue(Path.GetFileName(i.Path), out var at)) { var (c, r) = Cell(d, g, at.Line, at.At); seats[i.Id] = new(0, c, r); }
-        var missing = icons.OrderBy(i => i.Kind != IconKind.Folder).ThenBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase).Select(i => i.Id).Where(id => !seats.ContainsKey(id)).ToList(); Cells.Fill(seats, missing, 0, g, d.Rows, d.Alignment == 1);
+        var missing = Order(icons, CultureInfo.CurrentCulture).Select(i => i.Id).Where(id => !seats.ContainsKey(id)).ToList(); Cells.Fill(seats, missing, 0, g, d.Rows, d.FromRight);
         var flags = DesktopState.SnapFlag | (sorted ? DesktopState.AutoArrangeFlag : 0) | ((uint)(d.SortMode + 1) & 0xff) << 8;
         return new(icons.Select(i => { var s = seats[i.Id]; var at = g.At(s.Column, s.Row); return i with { X = at.X, Y = at.Y, Category = Classifier.Classify(i) }; }).ToList(), [screen], Sizes[Math.Clamp(d.IconSize, 0, Sizes.Length - 1)], flags) { FixedGrid = true };
     }
+
+    /// <summary>Plasma's own order: folders first, then by name as the user's language sorts. Without a language, capitals come first.</summary>
+    internal static IEnumerable<DesktopIcon> Order(IEnumerable<DesktopIcon> icons, CultureInfo language) =>
+        icons.OrderBy(i => i.Kind != IconKind.Folder).ThenBy(i => i.Name, language.Name.Length == 0 ? StringComparer.Ordinal : StringComparer.Create(language, false));
 
     // ---- moving ----
 

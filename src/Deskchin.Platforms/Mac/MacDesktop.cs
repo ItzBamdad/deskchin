@@ -149,12 +149,14 @@ public sealed partial class MacDesktop : IDesktop, IIconSlot
     /// Finder answers that its sorting or Stacks are off as soon as a script says so, but the screen only follows once
     /// Finder starts again. It is asked to quit, never forced: it saves the place of every icon then, and it may be copying files.
     /// </summary>
-    static void StartAgain(int? stack)
+    /// <param name="was">The Stacks setting now, for when Finder stays.</param>
+    static void StartAgain(int was, int stack)
     {
+        static string Running() => Command.Run("pgrep", ["-x", "Finder"]).Out.Trim(); static void Set(int s) => Command.Run("defaults", ["write", "com.apple.finder", "DesktopViewSettings", "-dict-add", "GroupBy", Stacks[s]]);
+        if (stack != was) Set(stack); var old = Running();                                                                          // before it quits, because macOS opens a new one within half a second
         Command.Run("osascript", ["-e", "ignoring application responses", "-e", "tell application \"Finder\" to quit", "-e", "end ignoring"]);
-        for (var i = 0; Command.Run("pgrep", ["-x", "Finder"]).Ok; i++) { if (i == 40) throw new DesktopException(Trouble.Busy); Thread.Sleep(250); }
-        if (stack is { } s) Command.Run("defaults", ["write", "com.apple.finder", "DesktopViewSettings", "-dict-add", "GroupBy", Stacks[s]]);
-        Command.Run("open", ["-g", "-a", "Finder"]);
+        for (var i = 0; old.Length > 0 && Running() == old; i++) { if (i == 40) { if (stack != was) Set(was); throw new DesktopException(Trouble.Busy); } Thread.Sleep(250); }
+        for (var i = 0; Running().Length == 0; i++) { if (i == 8) { Command.Run("open", ["-g", "-a", "Finder"]); break; } Thread.Sleep(250); }
         for (var i = 0; i < 40; i++) { Thread.Sleep(500); try { Apple(Finder + "count of items of desktop" + End); Thread.Sleep(1500); return; } catch (DesktopException e) when (e.Why is Trouble.NotShown or Trouble.Unknown) { } }
     }
 
@@ -163,7 +165,7 @@ public sealed partial class MacDesktop : IDesktop, IIconSlot
         if (spots.Count == 0) return [];
         var state = Read(); int arrangement = (int)(state.Flags >> 8 & 0xff), stack = (int)(state.Flags >> 16 & 0xff); var half = state.IconSize / 2;
         var wanted = snap switch { true => 1, false => 0, _ => arrangement > 1 ? 0 : arrangement }; if (wanted != arrangement || stack > 0) Arrange(wanted);
-        if (arrangement > 1 || stack > 0) try { StartAgain(stack > 0 ? 0 : null); } catch (DesktopException) { Arrange(arrangement); throw; }
+        if (arrangement > 1 || stack > 0) try { StartAgain(stack, 0); } catch (DesktopException) { Arrange(arrangement); throw; }
         var moves = _items.DistinctBy(i => i.Path).Where(i => spots.ContainsKey(i.Path)).Select(i => (i, new Spot(spots[i.Path].X + half, spots[i.Path].Y + half))).ToList(); if (moves.Count > 0) Apple(MoveScript(moves));
         var grid = state.Screens[state.MainScreen].Grid; return Misplaced(moves, spots, wanted == 1 ? Math.Min(grid.CellWidth, grid.CellHeight) / 2 : 3);
     }
@@ -182,7 +184,7 @@ public sealed partial class MacDesktop : IDesktop, IIconSlot
     public IReadOnlyList<string> Restore(Snapshot snapshot)
     {
         int arrangement = Math.Min((int)(snapshot.ViewFlags >> 8 & 0xff), Arrangements.Length - 1), stack = Math.Min((int)(snapshot.ViewFlags >> 16 & 0xff), Stacks.Length - 1);
-        var lost = Move(snapshot.Spots, false); if (arrangement > 0) Arrange(arrangement); if (arrangement > 1 || stack > 0) StartAgain(stack > 0 ? stack : null); return lost;
+        var lost = Move(snapshot.Spots, false); if (arrangement > 0) Arrange(arrangement); if (arrangement > 1 || stack > 0) StartAgain(0, stack); return lost;
     }
 
     // ---- pictures ----
