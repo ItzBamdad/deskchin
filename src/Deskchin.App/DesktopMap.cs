@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using Deskchin.Core;
 using Deskchin.Render;
+using Deskchin.Shell;
 namespace Deskchin.App;
 
 /// <summary>
@@ -24,20 +25,23 @@ sealed class DesktopMap : FrameworkElement
     static readonly Brush Hot = Frozen(new LinearGradientBrush(Color.FromRgb(0xFF, 0x9F, 0x5E), Color.FromRgb(0xFF, 0x5A, 0x12), 90)), Light = Frozen(new SolidColorBrush(Color.FromArgb(0xE6, 255, 255, 255))), Smoke = Frozen(new SolidColorBrush(Color.FromArgb(0xE6, 0xB9, 0xBE, 0xC8)));
     static readonly Brush Shade = Frozen(new SolidColorBrush(Color.FromArgb(0x40, 6, 12, 30))), Bar = Frozen(new SolidColorBrush(Color.FromArgb(0x59, 255, 255, 255))), DarkBar = Frozen(new SolidColorBrush(Color.FromArgb(0x8C, 20, 21, 25))), Ink = Frozen(new SolidColorBrush(Color.FromRgb(0x1B, 0x24, 0x40)));
 
-    Desk? _desk; IReadOnlyDictionary<string, Spot> _from = new Dictionary<string, Spot>(), _to = new Dictionary<string, Spot>(); readonly Dictionary<string, ImageSource?> _images = [];
+    Desk? _desk; Stage? _stage; IReadOnlyDictionary<string, Spot> _from = new Dictionary<string, Spot>(), _to = new Dictionary<string, Spot>(); readonly Dictionary<string, ImageSource?> _images = [];
     IconLook _theme; int _hover = -1, _focus = -1;
 
     public bool Live { get; init; }
+    /// <summary>Shows the real icons, but something on top of it handles the mouse and keyboard.</summary>
+    public bool Passive { get; init; }
     public event Action<DesktopIcon>? PinToggled;
-    public event Action<DesktopIcon, Category>? Regrouped;
+    /// <summary>The chosen group, or null for "let Deskchin decide".</summary>
+    public event Action<DesktopIcon, string?>? Regrouped;
 
     public DesktopMap() { FlowDirection = FlowDirection.LeftToRight; SnapsToDevicePixels = true; RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality); ToolTipService.SetInitialShowDelay(this, 250); }
 
     /// <param name="look">Draw the icons restyled in this look, or null for their own.</param>
-    public void Show(Desk desk, IReadOnlyDictionary<string, Spot> to, IconLook theme, IconLook? look, bool play)
+    public void Show(Desk desk, Stage stage, IReadOnlyDictionary<string, Spot> to, IconLook theme, IconLook? look, bool play)
     {
-        _desk = desk; _from = desk.Current; _to = to; _theme = theme; _images.Clear();
-        if (Live) { Focusable = true; AutomationProperties.SetName(this, Text.MapName); foreach (var i in desk.State.Icons) _images[i.Id] = look is { } l ? desk.Image(i, to[i.Id], l, 96) : desk.Image(i.Id); }
+        _desk = desk; _stage = stage; _from = Desk.Places(stage.Icons); _to = to; _theme = theme; _images.Clear();
+        if (Live) { Focusable = !Passive; AutomationProperties.SetName(this, Text.MapName); foreach (var i in stage.Icons) _images[i.Id] = look is { } l ? desk.Image(i, to[i.Id], l, 96, stage) : desk.Image(i.Id); }
         if (play) Play(); else { BeginAnimation(ProgressProperty, null); Progress = 1; }
         InvalidateMeasure(); InvalidateVisual();
     }
@@ -48,32 +52,52 @@ sealed class DesktopMap : FrameworkElement
         BeginAnimation(ProgressProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(Live ? 1200 : 950)));
     }
 
-    double Ratio => _desk is { } d ? (double)d.State.Screen.Height / d.State.Screen.Width : .5625;
+    double Ratio => _stage is { } s ? (double)s.Bounds.Height / s.Bounds.Width : .5625;
     protected override System.Windows.Size MeasureOverride(System.Windows.Size room)
     {
         var w = double.IsInfinity(room.Width) ? room.Height / Ratio : room.Width; if (w * Ratio > room.Height) w = room.Height / Ratio; return new(w, w * Ratio);
     }
-    protected override System.Windows.Size ArrangeOverride(System.Windows.Size s) => new(s.Width, Math.Min(s.Height, s.Width * Ratio));
+    protected override System.Windows.Size ArrangeOverride(System.Windows.Size s) { var w = Math.Min(s.Width, s.Height / Ratio); return new(w, w * Ratio); }
 
-    double Scale => _desk is { } d ? ActualWidth / d.State.Screen.Width : 1;
+    double Scale => _stage is { } s ? ActualWidth / s.Bounds.Width : 1;
+    /// <summary>A monitor's place on the map. With several there is a thin gap between them.</summary>
+    Rect OnMap(Area a) { var b = _stage!.Bounds; var r = new Rect((a.Left - b.Left) * Scale, (a.Top - b.Top) * Scale, a.Width * Scale, a.Height * Scale); if (_stage.Screens.Count > 1) r.Inflate(-2, -2); return r; }
+    /// <summary>A square of cells on one monitor, as the layout maker draws it.</summary>
+    public Rect CellsOnMap(int screen, int column, int row, int columns, int rows) { var g = _stage!.Grids[screen]; var r = OnMap(new(g.Left + column * g.CellWidth, g.Top + row * g.CellHeight, columns * g.CellWidth, rows * g.CellHeight)); r.Intersect(OnMap(_stage.Screens[screen].Bounds)); return r; }
+    /// <summary>The cell under a point on the map. Points between monitors belong to the nearest one.</summary>
+    public (int Screen, int Column, int Row) CellAt(System.Windows.Point p, int? keepTo = null)
+    {
+        var b = _stage!.Bounds; double x = p.X / Scale + b.Left, y = p.Y / Scale + b.Top;
+        double Away(Area a) => Math.Max(0, Math.Max(a.Left - x, x - a.Left - a.Width)) + Math.Max(0, Math.Max(a.Top - y, y - a.Top - a.Height));
+        var n = keepTo ?? Enumerable.Range(0, _stage.Screens.Count).MinBy(i => Away(_stage.Screens[i].Bounds)); var g = _stage.Grids[n];
+        return (n, Math.Clamp((int)Math.Floor((x - g.Left) / g.CellWidth), 0, g.Columns - 1), Math.Clamp((int)Math.Floor((y - g.Top) / g.CellHeight), 0, g.Rows - 1));
+    }
     /// <summary>Icons are drawn a little larger than life, or nobody could recognise them at this size.</summary>
     double Side => _desk!.State.IconSize * Scale * (Live ? 1.3 : 1.12);
 
     System.Windows.Point Centre(string id, int order, int count, out bool flying)
     {
         Spot a = _from.TryGetValue(id, out var f) ? f : _to[id], b = _to[id]; var start = Stagger * order / Math.Max(1, count); var t = Math.Clamp(Progress * (1 + Stagger) - start, 0, 1);
-        flying = t > 0 && t < 1 && a != b; t = 1 - Math.Pow(1 - t, 3); var half = _desk!.State.IconSize / 2.0; var screen = _desk.State.Screen;
-        double x = (a.X + (b.X - a.X) * t + half - screen.Left) * Scale, y = (a.Y + (b.Y - a.Y) * t + half - screen.Top) * Scale, edge = Side / 2 + 3;
-        return new(Math.Clamp(x, edge, Math.Max(edge, ActualWidth - edge)), Math.Clamp(y, edge, Math.Max(edge, ActualHeight - edge)));      // enlarged icons must not be cut off at the rim
+        flying = t > 0 && t < 1 && a != b; t = 1 - Math.Pow(1 - t, 3); var half = _desk!.State.IconSize / 2.0; System.Windows.Point p = Place(a), q = Place(b); return new(p.X + (q.X - p.X) * t, p.Y + (q.Y - p.Y) * t);
+
+        System.Windows.Point Place(Spot s)                                                              // enlarged icons must not be cut off at their monitor's rim
+        {
+            var all = _stage!.Bounds; var r = OnMap(_stage.Screens[_stage.ScreenOf(s)].Bounds); var edge = Side / 2 + Math.Min(3, Side * .2); double x = (s.X + half - all.Left) * Scale, y = (s.Y + half - all.Top) * Scale;
+            return new(Math.Clamp(x, r.Left + edge, Math.Max(r.Left + edge, r.Right - edge)), Math.Clamp(y, r.Top + edge, Math.Max(r.Top + edge, r.Bottom - edge)));
+        }
     }
 
     protected override void OnRender(DrawingContext dc)
     {
-        if (_desk is not { } desk || ActualWidth < 1) return;
-        var all = new Rect(0, 0, ActualWidth, ActualHeight); var radius = Live ? 18.0 : 14.0; var state = desk.State; var icons = state.Icons; var side = Side;
-        dc.PushClip(new RectangleGeometry(all, radius, radius)); dc.DrawImage(desk.Wall, all);
-        var work = (state.Grid.Top + state.Grid.Height - state.Screen.Top) * Scale;                          // whatever is below the work area is the taskbar
-        if (work < ActualHeight - 1) dc.DrawRectangle(_theme == IconLook.Glass ? Bar : DarkBar, null, new(0, work, ActualWidth, ActualHeight - work));
+        if (_desk is not { } desk || _stage is not { } stage || ActualWidth < 1) return;
+        var radius = (Live ? 18.0 : 14.0) / (stage.Screens.Count > 1 ? 1.5 : 1); var icons = stage.Icons; var side = Side; var rim = new Pen(new SolidColorBrush(Color.FromArgb(0x66, 255, 255, 255)), 1);
+        for (var n = 0; n < stage.Screens.Count; n++)
+        {
+            var r = OnMap(stage.Screens[n].Bounds); var work = OnMap(new(stage.Grids[n].Left, stage.Grids[n].Top, stage.Grids[n].Width, stage.Grids[n].Height)); if (stage.Screens.Count > 1) work.Inflate(2, 2);
+            dc.PushClip(new RectangleGeometry(r, radius, radius)); dc.DrawImage(desk.Walls[stage.Source[n]], r);
+            work.Intersect(r); dc.DrawGeometry(_theme == IconLook.Glass ? Bar : DarkBar, null, new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(r), new RectangleGeometry(work)));      // whatever is outside the work area is the taskbar
+            dc.Pop(); r.Inflate(-.5, -.5); dc.DrawRoundedRectangle(null, rim, r, radius, radius);
+        }
 
         for (var pass = 0; pass < 2; pass++)                                                                  // moving icons fly over the ones at rest
             for (var i = 0; i < icons.Count; i++)
@@ -84,7 +108,6 @@ sealed class DesktopMap : FrameworkElement
                 if (Live && icons[i].Pinned) { var p = new System.Windows.Point(c.X + side * .42, c.Y - side * .42); dc.DrawEllipse(Brushes.White, null, p, side * .2, side * .2); dc.DrawEllipse(Ink, null, p, side * .1, side * .1); }
                 if (Live && (i == _hover || i == _focus && IsKeyboardFocused)) Put(dc, c.X, c.Y, side * 1.22, null, new Pen(Brushes.White, 2));
             }
-        dc.Pop(); dc.DrawRoundedRectangle(null, new Pen(new SolidColorBrush(Color.FromArgb(0x66, 255, 255, 255)), 1), new(.5, .5, ActualWidth - 1, ActualHeight - 1), radius, radius);
     }
 
     static void Put(DrawingContext dc, double x, double y, double side, Brush? fill, Pen? pen)
@@ -108,27 +131,27 @@ sealed class DesktopMap : FrameworkElement
     // ---- choosing an icon, by mouse or keyboard ----
     int At(System.Windows.Point p)
     {
-        if (!Live || _desk is null) return -1; var icons = _desk.State.Icons; var reach = Side * .65;
+        if (!Live || Passive || _stage is null) return -1; var icons = _stage.Icons; var reach = Side * .65;
         for (var i = icons.Count - 1; i >= 0; i--) { var c = Centre(icons[i].Id, i, icons.Count, out _); if (Math.Abs(c.X - p.X) <= reach && Math.Abs(c.Y - p.Y) <= reach) return i; }
         return -1;
     }
 
     void Hover(int i)
     {
-        if (i == _hover) return; _hover = i; Cursor = i >= 0 ? Cursors.Hand : null; ToolTip = i >= 0 ? Describe(_desk!.State.Icons[i]) : null; InvalidateVisual();
+        if (i == _hover) return; _hover = i; Cursor = i >= 0 ? Cursors.Hand : null; ToolTip = i >= 0 ? Describe(_stage!.Icons[i]) : null; InvalidateVisual();
     }
-    static string Describe(DesktopIcon i) => $"{i.Name}\n{Text.Of(i.Category)}" + (i.Pinned ? (Text.Fa ? "، " : ", ") + Text.Pinned : "");
+    string Describe(DesktopIcon i) => $"{i.Name}\n{_desk!.NameOf(i.Group)}" + (i.Pinned ? (Text.Fa ? "، " : ", ") + Text.Pinned : "");
 
     protected override void OnMouseMove(MouseEventArgs e) => Hover(At(e.GetPosition(this)));
     protected override void OnMouseLeave(MouseEventArgs e) => Hover(-1);
-    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e) { if (At(e.GetPosition(this)) is >= 0 and var i) { _focus = i; Focus(); PinToggled?.Invoke(_desk!.State.Icons[i]); e.Handled = true; } }
-    protected override void OnMouseRightButtonUp(MouseButtonEventArgs e) { if (At(e.GetPosition(this)) is >= 0 and var i) { OpenMenu(_desk!.State.Icons[i], true); e.Handled = true; } }
+    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e) { if (At(e.GetPosition(this)) is >= 0 and var i) { _focus = i; Focus(); PinToggled?.Invoke(_stage!.Icons[i]); e.Handled = true; } }
+    protected override void OnMouseRightButtonUp(MouseButtonEventArgs e) { if (At(e.GetPosition(this)) is >= 0 and var i) { OpenMenu(_stage!.Icons[i], true); e.Handled = true; } }
     protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e) { if (_focus < 0 && Live) _focus = 0; InvalidateVisual(); }
     protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e) => InvalidateVisual();
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
-        if (!Live || _desk is not { State.Icons: { Count: > 0 } icons }) return; _focus = Math.Clamp(_focus, 0, icons.Count - 1);
+        if (!Live || Passive || _stage is not { Icons: { Count: > 0 } icons }) return; _focus = Math.Clamp(_focus, 0, icons.Count - 1);
         if (e.Key is Key.Left or Key.Right or Key.Up or Key.Down) { _focus = Next(icons, e.Key); Announce(icons[_focus]); InvalidateVisual(); }
         else if (e.Key is Key.Space or Key.Enter) PinToggled?.Invoke(icons[_focus]);
         else if (e.Key == Key.Apps || e.Key == Key.F10 && Keyboard.Modifiers == ModifierKeys.Shift || e.Key == Key.System && e.SystemKey == Key.F10) OpenMenu(icons[_focus], false);
@@ -153,7 +176,7 @@ sealed class DesktopMap : FrameworkElement
     {
         var menu = new ContextMenu { PlacementTarget = this, FlowDirection = Text.Fa ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, Placement = atMouse ? System.Windows.Controls.Primitives.PlacementMode.MousePoint : System.Windows.Controls.Primitives.PlacementMode.Center };
         var pin = new MenuItem { Header = icon.Pinned ? Text.Unpin : Text.PinIt }; pin.Click += (_, _) => PinToggled?.Invoke(icon); menu.Items.Add(pin); menu.Items.Add(new Separator());
-        foreach (var c in Enum.GetValues<Category>()) { var m = new MenuItem { Header = Text.Of(c), IsCheckable = true, IsChecked = c == icon.Category }; m.Click += (_, _) => Regrouped?.Invoke(icon, c); menu.Items.Add(m); }
+        GroupMenu.Fill(menu, _desk!, icon, g => Regrouped?.Invoke(icon, g));
         menu.IsOpen = true;
     }
 }

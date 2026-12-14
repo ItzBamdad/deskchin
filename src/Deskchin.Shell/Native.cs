@@ -15,7 +15,8 @@ static class Native
     [DllImport("user32.dll")] public static extern IntPtr GetDC(IntPtr h);
     [DllImport("user32.dll")] public static extern int ReleaseDC(IntPtr h, IntPtr dc);
     [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref Point p);
-    [DllImport("user32.dll")] public static extern IntPtr MonitorFromPoint(Point p, int flags);
+    public delegate bool MonitorProc(IntPtr monitor, IntPtr dc, IntPtr rect, IntPtr data);
+    [DllImport("user32.dll")] public static extern bool EnumDisplayMonitors(IntPtr dc, IntPtr clip, MonitorProc each, IntPtr data);
     [DllImport("user32.dll")] public static extern bool GetMonitorInfoW(IntPtr m, ref MonitorInfo info);
     [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr h);
     [DllImport("user32.dll")] public static extern bool GetIconInfo(IntPtr icon, out IconInfo info);

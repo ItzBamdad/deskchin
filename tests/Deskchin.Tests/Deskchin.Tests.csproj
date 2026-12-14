@@ -25,6 +25,7 @@
     <ProjectReference Include="..\..\src\Deskchin.Core\Deskchin.Core.csproj" />
     <ProjectReference Include="..\..\src\Deskchin.Render\Deskchin.Render.csproj" />
     <ProjectReference Include="..\..\src\Deskchin.Shell\Deskchin.Shell.csproj" />
+    <ProjectReference Include="..\..\src\Deskchin.App\Deskchin.App.csproj" />
   </ItemGroup>
 
 </Project>

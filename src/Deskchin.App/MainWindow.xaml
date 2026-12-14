@@ -23,9 +23,11 @@
       <!-- First screen: which layout? -->
       <Grid x:Name="Picker" Grid.Row="1">
         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-        <StackPanel Margin="0,18,0,20"><TextBlock x:Name="Question" Style="{StaticResource Head}" FontSize="40" /><TextBlock x:Name="Found" Style="{StaticResource QuietText}" FontSize="15.5" Margin="0,6,0,0" /></StackPanel>
-        <UniformGrid x:Name="LayoutGrid" Grid.Row="1" Columns="4" Rows="2" Margin="-10,0" />
-        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,24"><Button x:Name="OnlyIcons" Style="{StaticResource Soft}" Click="OnOnlyIcons" /><Button x:Name="PutBackHome" Style="{StaticResource Soft}" Margin="10,0" Click="OnPutBack" /></StackPanel>
+        <DockPanel Margin="0,18,0,18">
+          <Border x:Name="MonitorBox" DockPanel.Dock="Right" VerticalAlignment="Top" Background="{DynamicResource Track}" CornerRadius="14" Padding="3" Margin="24,8,0,0"><StackPanel x:Name="MonitorTabs" Orientation="Horizontal" /></Border>
+          <StackPanel><TextBlock x:Name="Question" Style="{StaticResource Head}" FontSize="40" /><TextBlock x:Name="Found" Style="{StaticResource QuietText}" FontSize="15.5" Margin="0,6,0,0" /></StackPanel></DockPanel>
+        <ScrollViewer x:Name="LayoutScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Margin="-10,0,-20,0"><UniformGrid x:Name="LayoutGrid" Columns="4" VerticalAlignment="Top" Margin="0,0,10,0" /></ScrollViewer>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,14,0,24"><Button x:Name="MakeOwn" Style="{StaticResource Soft}" Click="OnMakeOwn" /><Button x:Name="GroupsButton" Style="{StaticResource Soft}" Margin="10,0,0,0" Click="OnGroups" /><Button x:Name="OnlyIcons" Margin="10,0,0,0" Style="{StaticResource Soft}" Click="OnOnlyIcons" /><Button x:Name="PutBackHome" Style="{StaticResource Soft}" Margin="10,0" Click="OnPutBack" /></StackPanel>
       </Grid>
 
       <!-- Second screen: preview, then arrange -->
@@ -41,9 +43,43 @@
           <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"><StackPanel>
             <Button x:Name="BackButton" Style="{StaticResource Soft}" Height="36" Padding="14,0" HorizontalAlignment="Left" Click="OnBack"><StackPanel Orientation="Horizontal"><Path Data="M5,0 L0,5 L5,10" Stroke="{DynamicResource Ink}" StrokeThickness="1.6" VerticalAlignment="Center" /><TextBlock x:Name="BackText" Margin="9,0,0,0" /></StackPanel></Button>
             <TextBlock x:Name="LayoutName" Style="{StaticResource Head}" FontSize="36" Margin="0,18,0,2" /><TextBlock x:Name="LayoutNote" Style="{StaticResource QuietText}" FontSize="15" />
-            <StackPanel x:Name="GroupList" Margin="0,20,0,0" /><TextBlock x:Name="WindowsNote" Style="{StaticResource QuietText}" FontSize="13" LineHeight="21" Margin="0,16,0,0" />
+            <WrapPanel Margin="0,12,0,0"><Button x:Name="EditOwn" Style="{StaticResource SmallButton}" Click="OnEditOwn" /><Button x:Name="EditGroups" Style="{StaticResource SmallButton}" Click="OnGroups" /></WrapPanel>
+            <StackPanel x:Name="GroupList" Margin="0,12,0,0" /><TextBlock x:Name="WindowsNote" Style="{StaticResource QuietText}" FontSize="13" LineHeight="21" Margin="0,16,0,0" />
           </StackPanel></ScrollViewer>
         </DockPanel>
+      </Grid>
+
+      <!-- Building a layout -->
+      <Grid x:Name="Maker" Grid.Row="1" Visibility="Collapsed">
+        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="40" /><ColumnDefinition Width="320" /></Grid.ColumnDefinitions>
+        <DockPanel VerticalAlignment="Center" Margin="0,0,0,18">
+          <TextBlock x:Name="MakerHint" Style="{StaticResource QuietText}" DockPanel.Dock="Bottom" Margin="2,14,0,0" />
+          <Grid><a:DesktopMap x:Name="MakerMap" Live="True" Passive="True" /><a:AreaCanvas x:Name="Canvas" Width="{Binding ActualWidth, ElementName=MakerMap}" Height="{Binding ActualHeight, ElementName=MakerMap}" /></Grid>
+        </DockPanel>
+        <DockPanel Grid.Column="2" Margin="0,10,0,24">
+          <StackPanel DockPanel.Dock="Bottom" Margin="0,14,0,0"><Button x:Name="SaveLayout" Style="{StaticResource Strong}" Click="OnSaveLayout" />
+            <UniformGrid Rows="1" Margin="-4,8,-4,0"><Button x:Name="CancelLayout" Style="{StaticResource Soft}" Margin="4,0" Padding="8,0" Click="OnCancelLayout" /><Button x:Name="DeleteLayout" Style="{StaticResource Soft}" Margin="4,0" Padding="8,0" Click="OnDeleteLayout" /></UniformGrid></StackPanel>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Margin="0,0,-14,0"><StackPanel Margin="0,0,14,0">
+            <TextBlock x:Name="MakerTitle" Style="{StaticResource Head}" FontSize="30" Margin="0,0,0,12" />
+            <TextBlock x:Name="NameLabel" Style="{StaticResource QuietText}" Margin="0,0,0,4" /><TextBox x:Name="LayoutNameBox" Style="{StaticResource Field}" />
+            <TextBlock x:Name="QuickLabel" Style="{StaticResource QuietText}" Margin="0,18,0,6" /><WrapPanel x:Name="QuickPanel" />
+            <TextBlock x:Name="AreasLabel" Style="{StaticResource QuietText}" Margin="0,12,0,6" /><WrapPanel x:Name="AreaPanel" />
+            <StackPanel x:Name="AreaDetails">
+              <TextBlock x:Name="WhatLabel" Style="{StaticResource QuietText}" Margin="0,12,0,6" /><WrapPanel x:Name="WhatPanel" />
+              <TextBlock x:Name="FillLabel" Style="{StaticResource QuietText}" Margin="0,12,0,6" /><WrapPanel x:Name="FillPanel" />
+              <TextBlock x:Name="AreaNote" Style="{StaticResource QuietText}" FontSize="13" LineHeight="21" Margin="0,8,0,8" /><Button x:Name="RemoveArea" Style="{StaticResource SmallButton}" HorizontalAlignment="Left" Click="OnRemoveArea" /></StackPanel>
+            <TextBlock x:Name="StayNote" Style="{StaticResource QuietText}" FontSize="13" LineHeight="21" Margin="0,6,0,0" />
+          </StackPanel></ScrollViewer>
+        </DockPanel>
+      </Grid>
+
+      <!-- What belongs together -->
+      <Grid x:Name="GroupScreen" Grid.Row="1" Visibility="Collapsed">
+        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+        <StackPanel Margin="0,18,0,18"><TextBlock x:Name="GroupsTitle" Style="{StaticResource Head}" FontSize="40" /><TextBlock x:Name="GroupsHint" Style="{StaticResource QuietText}" FontSize="15.5" Margin="0,6,0,0" /></StackPanel>
+        <ScrollViewer x:Name="BoardScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Margin="-6,0,-20,0" AllowDrop="True" PreviewDragOver="OnBoardDrag">
+          <StackPanel Margin="0,0,12,0"><Grid x:Name="Board"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions></Grid><TextBlock x:Name="EmptyLabel" Style="{StaticResource QuietText}" Margin="6,14,0,8" /><WrapPanel x:Name="EmptyBoard" Margin="6,0,0,0" /></StackPanel></ScrollViewer>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,14,0,24"><Button x:Name="GroupsDone" Style="{StaticResource Strong}" Height="44" Padding="28,0" Click="OnGroupsDone" /><TextBox x:Name="NewGroupBox" Style="{StaticResource Field}" Width="220" Height="44" Margin="24,0,8,0" KeyDown="OnNewGroupKey" /><Button x:Name="NewGroupButton" Style="{StaticResource Soft}" Click="OnNewGroup" /></StackPanel>
       </Grid>
 
       <!-- Desktop unavailable -->

@@ -10,8 +10,8 @@ public sealed class Settings
     public string? Language { get; set; }
     public IconLook Theme { get; set; } = IconLook.Glass;
     public HashSet<string> Pinned { get; set; } = [];
-    /// <summary>Categories the user corrected by hand.</summary>
-    public Dictionary<string, Category> Corrections { get; set; } = [];
+    /// <summary>The user's own groups, what they moved by hand, and the order of groups.</summary>
+    public Grouping Groups { get; set; } = new();
     /// <summary>True while "Align icons to grid" is off because a shape needed it off.</summary>
     public bool TurnedSnapOff { get; set; }
     /// <summary>How and over which wallpaper the desktop icons were last drawn.</summary>

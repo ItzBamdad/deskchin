@@ -67,19 +67,30 @@ public static class Layouts
     /// <summary>Arranges by the user's own layout. Icons that no area asks for stay where they are.</summary>
     public static IReadOnlyDictionary<string, Spot> Arrange(Preset preset, IEnumerable<DesktopIcon> icons, IReadOnlyList<Grid> screens)
     {
-        var (moving, pinned) = Sort(icons); var areas = preset.Areas.Where(a => a.Screen >= 0 && a.Screen < screens.Count).ToList();
-        var named = areas.SelectMany(a => a.Groups).ToHashSet(); var order = new List<DesktopIcon>(); var wanted = new List<Spot>();
+        var (moving, pinned) = Sort(icons); var (areas, lots, staying) = Share(preset, moving, screens); pinned.AddRange(staying.Select(i => new Spot(i.X, i.Y))); var order = new List<DesktopIcon>(); var wanted = new List<Spot>();
+        for (var n = 0; n < areas.Count; n++) { var lot = InOrder(lots[n]); if (lot.Count == 0) continue; order.AddRange(lot); wanted.AddRange(Inside(lot, areas[n], screens[areas[n].Screen])); }
+        return new Field(screens).Settle(order, wanted, pinned);
+    }
+
+    /// <summary>How many icons each area of a layout gets, and how many have no area and stay where they are.</summary>
+    public static (IReadOnlyList<int> Each, int Staying) Count(Preset preset, IEnumerable<DesktopIcon> icons, IReadOnlyList<Grid> screens)
+    {
+        var (areas, lots, staying) = Share(preset, Sort(icons).Item1, screens); return (preset.Areas.Select(a => areas.FindIndex(x => ReferenceEquals(x, a)) is >= 0 and var n ? lots[n].Count : 0).ToList(), staying.Count);
+    }
+
+    static (List<PresetArea> Areas, List<List<DesktopIcon>> Lots, List<DesktopIcon> Staying) Share(Preset preset, List<DesktopIcon> moving, IReadOnlyList<Grid> screens)
+    {
+        var areas = preset.Areas.Where(a => a.Screen >= 0 && a.Screen < screens.Count).ToList(); var named = areas.SelectMany(a => a.Groups).ToHashSet(); var staying = new List<DesktopIcon>();
         var lots = areas.Select(_ => new List<DesktopIcon>()).ToList();
         // Groups that the same areas ask for are shared out between those areas together.
         foreach (var batch in moving.GroupBy(i => string.Join(',', areas.Select((a, n) => (a, n)).Where(x => named.Contains(i.Group) ? x.a.Groups.Contains(i.Group) : x.a.Groups.Count == 0).Select(x => x.n))))
         {
-            if (batch.Key.Length == 0) { pinned.AddRange(batch.Select(i => new Spot(i.X, i.Y))); continue; }
+            if (batch.Key.Length == 0) { staying.AddRange(batch); continue; }
             var mine = batch.Key.Split(',').Select(int.Parse).ToList();
             var parts = Split(batch.ToList(), mine.Select(n => { var c = areas[n].Cells(screens[areas[n].Screen]); return (double)c.Columns * c.Rows; }).ToList());
             for (var k = 0; k < mine.Count; k++) lots[mine[k]].AddRange(parts[k]);
         }
-        for (var n = 0; n < areas.Count; n++) { var lot = InOrder(lots[n]); if (lot.Count == 0) continue; order.AddRange(lot); wanted.AddRange(Inside(lot, areas[n], screens[areas[n].Screen])); }
-        return new Field(screens).Settle(order, wanted, pinned);
+        return (areas, lots, staying);
     }
 
     static List<DesktopIcon> InOrder(IEnumerable<DesktopIcon> icons) => icons.OrderBy(i => i.Rank).ThenBy(i => i.Group, StringComparer.Ordinal).ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase).ThenBy(i => i.Id, StringComparer.Ordinal).ToList();

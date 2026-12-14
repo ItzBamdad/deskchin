@@ -22,6 +22,41 @@
         </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
     </Style>
 
+    <!-- The main step on a screen that moves nothing, such as saving a layout -->
+    <Style x:Key="Strong" TargetType="Button" BasedOn="{StaticResource Soft}">
+      <Setter Property="Background" Value="{DynamicResource Ink}" /><Setter Property="Foreground" Value="{DynamicResource Solid}" /><Setter Property="Height" Value="50" /><Setter Property="FontSize" Value="16" />
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border x:Name="B" Background="{TemplateBinding Background}" CornerRadius="15" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"><ContentPresenter.Resources><Style TargetType="TextBlock" /></ContentPresenter.Resources></ContentPresenter></Border>
+        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Opacity" Value=".88" /></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".35" /></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+    </Style>
+
+    <!-- Small choices: groups, areas, ways to fill -->
+    <Style x:Key="Chip" TargetType="ToggleButton">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}" /><Setter Property="FontSize" Value="13" /><Setter Property="Margin" Value="0,0,6,6" /><Setter Property="Cursor" Value="Hand" /><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton">
+        <Border x:Name="B" Background="{DynamicResource Fill}" CornerRadius="10" Padding="11,0" Height="30"><ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"><ContentPresenter.Resources><Style TargetType="TextBlock" /></ContentPresenter.Resources></ContentPresenter></Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource FillHover}" /></Trigger>
+          <Trigger Property="IsChecked" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource Ink}" /><Setter Property="Foreground" Value="{DynamicResource Solid}" /></Trigger>
+        </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="SmallButton" TargetType="Button" BasedOn="{StaticResource Soft}"><Setter Property="Height" Value="30" /><Setter Property="Padding" Value="11,0" /><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="Normal" /><Setter Property="Margin" Value="0,0,6,6" /></Style>
+
+    <Style x:Key="Field" TargetType="TextBox">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}" /><Setter Property="CaretBrush" Value="{DynamicResource Ink}" /><Setter Property="SelectionBrush" Value="{DynamicResource On}" /><Setter Property="Background" Value="{DynamicResource Fill}" /><Setter Property="BorderBrush" Value="{DynamicResource Rim}" /><Setter Property="Height" Value="42" /><Setter Property="Padding" Value="12,0" /><Setter Property="FontSize" Value="15" /><Setter Property="MaxLength" Value="40" /><Setter Property="FocusVisualStyle" Value="{x:Null}" />
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
+        <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="12"><Grid><TextBlock x:Name="Hint" Text="{TemplateBinding Tag}" Foreground="{DynamicResource Quiet}" VerticalAlignment="Center" Margin="14,0" IsHitTestVisible="False" Visibility="Collapsed" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" /><ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" Focusable="False" /></Grid></Border>
+        <ControlTemplate.Triggers><Trigger Property="Text" Value=""><Setter TargetName="Hint" Property="Visibility" Value="Visible" /></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource Ink}" /></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+    </Style>
+
+    <!-- A quiet scroll bar that fits both themes -->
+    <Style TargetType="ScrollBar">
+      <Setter Property="Width" Value="8" /><Setter Property="MinWidth" Value="8" /><Setter Property="Background" Value="Transparent" />
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Track x:Name="PART_Track" IsDirectionReversed="True">
+        <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False" /></Track.DecreaseRepeatButton><Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False" /></Track.IncreaseRepeatButton>
+        <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="{DynamicResource Track}" CornerRadius="4" /></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></ControlTemplate></Setter.Value></Setter>
+    </Style>
+
     <!-- Orange: only for the button that moves icons -->
     <Style x:Key="HotButton" TargetType="Button">
       <Setter Property="Foreground" Value="{DynamicResource HotInk}" /><Setter Property="Height" Value="54" /><Setter Property="FontSize" Value="18" /><Setter Property="FontFamily" Value="{DynamicResource FontHead}" /><Setter Property="FontWeight" Value="{DynamicResource WeightHead}" /><Setter Property="Cursor" Value="Hand" /><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />

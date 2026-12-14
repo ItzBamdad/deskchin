@@ -4,17 +4,28 @@ using Deskchin.Core;
 using Deskchin.Render;
 namespace Deskchin.Shell;
 
-/// <summary>What the desktop looked like at one moment. Icons on other monitors are listed apart, because Deskchin leaves them alone.</summary>
-public sealed record DesktopState(IReadOnlyList<DesktopIcon> Icons, IReadOnlyList<DesktopIcon> Elsewhere, Grid Grid, Area Screen, int IconSize, uint Flags)
+/// <summary>A rectangle in the same coordinates as the icons.</summary>
+public readonly record struct Area(int Left, int Top, int Width, int Height)
+{
+    public bool Contains(int x, int y) => x >= Left && x < Left + Width && y >= Top && y < Top + Height;
+}
+
+/// <summary>One monitor: where it is, the grid icons sit on, and whether it is Windows' main display.</summary>
+/// <param name="Corner">Its top-left corner as Windows numbers the screens, where the main display starts at 0, 0.</param>
+public sealed record Screen(Grid Grid, Area Bounds, Spot Corner, bool Main);
+
+/// <summary>What the desktop looked like at one moment. Screens go from left to right.</summary>
+public sealed record DesktopState(IReadOnlyList<DesktopIcon> Icons, IReadOnlyList<Screen> Screens, int IconSize, uint Flags)
 {
     /// <summary>Display scaling, 1.5 for 150 %.</summary>
     public double Scale { get; init; } = 1;
     public bool AutoArrange => (Flags & DesktopView.AutoArrangeFlag) != 0;
     public bool SnapToGrid => (Flags & DesktopView.SnapFlag) != 0;
-}
+    public int MainScreen => Math.Max(0, Screens.ToList().FindIndex(s => s.Main));
 
-/// <summary>The main monitor, in the same coordinates as the icons.</summary>
-public readonly record struct Area(int Left, int Top, int Width, int Height);
+    /// <summary>The monitor an icon is on. One that got lost outside every monitor counts for the main display.</summary>
+    public int ScreenOf(int x, int y) { for (var i = 0; i < Screens.Count; i++) if (Screens[i].Bounds.Contains(x, y)) return i; return MainScreen; }
+}
 
 /// <summary>
 /// Talks to the desktop that Explorer is showing. Call it from the interface thread.
@@ -45,28 +56,45 @@ public static class DesktopView
         Native.Check(view.GetSpacing(out var cell)); Native.Check(view.GetCurrentFolderFlags(out var flags));
         if (view.GetViewModeAndIconSize(out _, out var iconSize) < 0 || iconSize < 16) iconSize = 48;
         var origin = new Point(); Native.ClientToScreen(window, ref origin);
-        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() }; Native.GetMonitorInfoW(Native.MonitorFromPoint(new Point(), 1), ref info);
-        var screen = new Area(info.Monitor.Left - origin.X, info.Monitor.Top - origin.Y, info.Monitor.Right - info.Monitor.Left, info.Monitor.Bottom - info.Monitor.Top);
-
-        var here = new List<DesktopIcon>(); var elsewhere = new List<DesktopIcon>();
+        var icons = new List<DesktopIcon>();
         Each(view, (pidl, item, path) =>
         {
             view.GetItemPosition(pidl, out var p); item.GetAttributes(FolderAttribute, out var attributes);
             var kind = KindOf(path, (attributes & FolderAttribute) != 0);
             var icon = new DesktopIcon(path, Name(item, 0), path, kind, p.X, p.Y, kind == IconKind.Shortcut ? Shortcut.Target(path) : null);
-            icon = icon with { Category = Classifier.Classify(icon) };
-            var mine = p.X >= screen.Left && p.X < screen.Left + screen.Width && p.Y >= screen.Top && p.Y < screen.Top + screen.Height;
-            (mine ? here : elsewhere).Add(icon);
+            icons.Add(icon with { Category = Classifier.Classify(icon) });
         });
+        var (screens, size) = Measure(Monitors(), origin, icons, Math.Max(cell.X, 1), Math.Max(cell.Y, 1), iconSize, Native.GetDpiForSystem());
+        return new(icons, screens, size, flags) { Scale = Native.GetDpiForSystem() / 96.0 };
+    }
 
-        int left = info.Work.Left - origin.X, top = info.Work.Top - origin.Y, cw = Math.Max(cell.X, 1), ch = Math.Max(cell.Y, 1);
+    static List<MonitorInfo> Monitors()
+    {
+        var all = new List<MonitorInfo>();
+        Native.EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (m, _, _, _) => { var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() }; if (Native.GetMonitorInfoW(m, ref info)) all.Add(info); return true; }, IntPtr.Zero);
+        return all.Count > 0 ? all : throw new InvalidOperationException("Windows reports no monitor.");
+    }
+
+    /// <summary>Works out every monitor's grid from its work area and from where the icons already sit.</summary>
+    /// <param name="origin">The desktop window's corner. With a monitor left of or above the main one it is negative.</param>
+    internal static (List<Screen> Screens, int IconSize) Measure(IEnumerable<MonitorInfo> monitors, Point origin, IReadOnlyList<DesktopIcon> icons, int cw, int ch, int iconSize, int dpi)
+    {
+        var all = monitors.OrderBy(m => m.Monitor.Left).ThenBy(m => m.Monitor.Top).Select(m => (Info: m, Bounds: new Area(m.Monitor.Left - origin.X, m.Monitor.Top - origin.Y, m.Monitor.Right - m.Monitor.Left, m.Monitor.Bottom - m.Monitor.Top))).ToList();
         // Explorer indents each picture inside its cell. Read that from the icons: on an aligned desktop most of them agree.
-        var offset = here.GroupBy(i => (X: Mod(i.X - left, cw), Y: Mod(i.Y - top, ch))).OrderByDescending(g => g.Count()).FirstOrDefault();
-        var (ox, oy) = offset is not null && offset.Count() * 2 > here.Count ? offset.Key : (Math.Max(0, (cw - iconSize) / 2), 2);
+        (int X, int Y)? Indent((MonitorInfo Info, Area Bounds) m)
+        {
+            var here = icons.Where(i => m.Bounds.Contains(i.X, i.Y)).ToList(); int left = m.Info.Work.Left - origin.X, top = m.Info.Work.Top - origin.Y;
+            var best = here.GroupBy(i => (Mod(i.X - left, cw), Mod(i.Y - top, ch))).OrderByDescending(g => g.Count()).FirstOrDefault();
+            return best is not null && best.Count() * 2 > here.Count ? best.Key : null;
+        }
+        var main = all.FirstOrDefault(m => (m.Info.Flags & 1) != 0, all[0]); var usual = Indent(main) ?? all.Select(Indent).FirstOrDefault(i => i is not null) ?? (Math.Max(0, (cw - iconSize) / 2), 2);
         // Windows may report the size before display scaling. The indent shows the real one.
-        var scaled = iconSize * Native.GetDpiForSystem() / 96; if (Math.Abs(cw - 2 * ox - scaled) < Math.Abs(cw - 2 * ox - iconSize)) iconSize = scaled;
-        var grid = new Grid(left, top, info.Work.Right - info.Work.Left, info.Work.Bottom - info.Work.Top, cw, ch, ox, oy);
-        return new(here, elsewhere, grid, screen, iconSize, flags) { Scale = Native.GetDpiForSystem() / 96.0 };
+        var scaled = iconSize * dpi / 96; if (Math.Abs(cw - 2 * usual.X - scaled) < Math.Abs(cw - 2 * usual.X - iconSize)) iconSize = scaled;
+        return (all.Select(m =>
+        {
+            var (x, y) = icons.Count(i => m.Bounds.Contains(i.X, i.Y)) > 2 ? Indent(m) ?? usual : usual; var w = m.Info.Work;      // one or two icons say too little
+            return new Screen(new Grid(w.Left - origin.X, w.Top - origin.Y, w.Right - w.Left, w.Bottom - w.Top, cw, ch, x, y), m.Bounds, new(m.Info.Monitor.Left, m.Info.Monitor.Top), (m.Info.Flags & 1) != 0);
+        }).ToList(), iconSize);
     }
 
     static IconKind KindOf(string path, bool isFolder)
@@ -112,7 +140,8 @@ public static class DesktopView
         var view = Connect(out _); uint mask = AutoArrangeFlag, flags = 0;
         if (snap is { } s) { mask |= SnapFlag; if (s) flags |= SnapFlag; }
         Native.Check(view.SetCurrentFolderFlags(mask, flags)); Place(view, spots);
-        return Misplaced(view, spots);
+        view.GetSpacing(out var cell);
+        return Misplaced(view, spots, Math.Max(2, Math.Min(cell.X, cell.Y) / 2));                       // Windows may nudge an icon onto its own grid, which is fine
     }
 
     /// <summary>Puts positions and the two desktop settings back exactly as the snapshot has them.</summary>
@@ -120,7 +149,7 @@ public static class DesktopView
     {
         var view = Connect(out _);
         Native.Check(view.SetCurrentFolderFlags(AutoArrangeFlag | SnapFlag, snapshot.ViewFlags & SnapFlag));
-        Place(view, snapshot.Spots); var lost = Misplaced(view, snapshot.Spots);
+        Place(view, snapshot.Spots); var lost = Misplaced(view, snapshot.Spots, 2);
         if ((snapshot.ViewFlags & AutoArrangeFlag) != 0) Native.Check(view.SetCurrentFolderFlags(AutoArrangeFlag, AutoArrangeFlag));
         return lost;
     }
@@ -144,13 +173,13 @@ public static class DesktopView
         finally { foreach (var p in pidls) Marshal.FreeCoTaskMem(p); }
     }
 
-    static List<string> Misplaced(IFolderView2 view, IReadOnlyDictionary<string, Spot> spots)
+    static List<string> Misplaced(IFolderView2 view, IReadOnlyDictionary<string, Spot> spots, int slack)
     {
         var lost = new List<string>();
         Each(view, (pidl, _, path) =>
         {
             if (!spots.TryGetValue(path, out var s)) return;
-            if (view.GetItemPosition(pidl, out var p) < 0 || Math.Abs(p.X - s.X) > 2 || Math.Abs(p.Y - s.Y) > 2) lost.Add(path);
+            if (view.GetItemPosition(pidl, out var p) < 0 || Math.Abs(p.X - s.X) > slack || Math.Abs(p.Y - s.Y) > slack) lost.Add(path);
         });
         return lost;
     }

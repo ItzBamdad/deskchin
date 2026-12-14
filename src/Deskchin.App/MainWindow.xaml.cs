@@ -15,17 +15,21 @@ namespace Deskchin.App;
 
 public partial class MainWindow : Window
 {
-    readonly Settings _settings; readonly Desk _desk; readonly List<(LayoutKind Kind, DesktopMap Map)> _thumbs = [];
-    LayoutKind? _kind; bool _ready, _busy; Action? _noticeAct;
+    readonly Settings _settings; readonly Desk _desk;
+    Choice _choice; int _screens = 1; bool _ready, _busy; Action? _noticeAct;
 
     public MainWindow(Settings settings)
     {
         _settings = settings; _desk = new(settings); Text.Fa = (settings.Language ?? CultureInfo.CurrentUICulture.TwoLetterISOLanguageName) == "fa";
         Look.Apply(settings.Theme, Text.Fa); InitializeComponent();
-        Map.PinToggled += i => { _desk.Pin(i.Id); ShowPreview(false); }; Map.Regrouped += (i, c) => { _desk.Correct(i.Id, c); ShowPreview(true); };
+        Map.PinToggled += i => { _desk.Pin(i.Id); ShowPreview(false); }; Map.Regrouped += (i, g) => Regroup(i, g, () => ShowPreview(true)); Canvas.Changed += ShowMaker;
         SourceInitialized += (_, _) => PaintFrame(); Loaded += (_, _) => Reload();
         StateChanged += (_, _) => Root.Margin = WindowState == WindowState.Maximized ? new(8) : new(0);                  // a maximised window hangs over the screen edge
-        PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape && Preview.IsVisible && !_busy) { ShowPicker(); e.Handled = true; } };
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != Key.Escape || _busy || Picker.IsVisible || Trouble.IsVisible) return; e.Handled = true;
+            if (Maker.IsVisible) LeaveMaker(); else if (GroupScreen.IsVisible) LeaveGroups(); else ShowPicker();
+        };
         Paint();
     }
 
@@ -40,7 +44,8 @@ public partial class MainWindow : Window
         LanguageButton.Content = Text.Language; LanguageButton.ToolTip = Text.LanguageHelp;
         foreach (var (b, name) in new[] { (MinButton, Text.Minimise), (MaxButton, Text.Maximise), (CloseButton, Text.Close) }) { b.ToolTip = name; AutomationProperties.SetName(b, name); }
         Question.Text = Text.Question; OnlyIcons.Content = Text.OnlyIcons; PutBackHome.Content = PutBackButton.Content = Text.PutBack; BackText.Text = Text.Back; AutomationProperties.SetName(BackButton, Text.Back); MapHint.Text = Text.MapHint; RetryButton.Content = Text.Retry; TroubleText.Text = Text.NoDesktop;
-        if (!_ready) return; BuildLayouts(); if (Preview.IsVisible) ShowPreview(false); CheckLook();
+        PaintMaker(); PaintGroups(); MakeOwn.Content = Text.MakeOwn; GroupsButton.Content = Text.Groups; EditOwn.Content = Text.EditLayout; EditGroups.Content = Text.EditGroups; AutomationProperties.SetName(MonitorBox, Text.MonitorsHelp); MonitorBox.ToolTip = Text.MonitorsHelp;
+        if (!_ready) return; BuildTabs(); BuildLayouts(); if (Preview.IsVisible) ShowPreview(false); else if (Maker.IsVisible) ShowMaker(); else if (GroupScreen.IsVisible) ShowGroups(); CheckLook();
     }
 
     void PaintFrame()
@@ -57,61 +62,98 @@ public partial class MainWindow : Window
     void Reload()
     {
         try { _desk.Refresh(); }
-        catch (Exception e) when (e is COMException or InvalidOperationException or InvalidCastException) { _ready = false; Hide(Picker); Hide(Preview); Trouble.Visibility = Visibility.Visible; return; }
-        _ready = true; Glow.Source = _desk.WallGlow; LookSwitch.IsChecked = _desk.HasLook; BuildLayouts(); ShowPicker(); CheckLook();
+        catch (Exception e) when (e is COMException or InvalidOperationException or InvalidCastException) { _ready = false; Only(Trouble); return; }
+        _ready = true; _screens = Connected; BuildTabs(); Glow.Source = _desk.WallGlow; LookSwitch.IsChecked = _desk.HasLook; BuildLayouts(); ShowPicker(); CheckLook();
     }
+
+    Stage StageOf(int screens) => Stage.Of(_desk.State, screens);
+    int Connected => _desk.State.Screens.Count;
+
+    void BuildTabs() => Keep(MonitorTabs, () =>
+    {
+        for (var i = 1; i <= Math.Max(3, Connected); i++)
+        {
+            var n = i; var tab = new RadioButton { Style = (Style)FindResource("Segment"), Content = Text.Monitors(n), IsChecked = n == _screens, GroupName = "Monitors" }; AutomationProperties.SetAutomationId(tab, "Monitors" + n);
+            tab.Checked += (_, _) => { _screens = n; BuildLayouts(); LayoutScroll.ScrollToTop(); }; MonitorTabs.Children.Add(tab);
+        }
+    });
 
     void BuildLayouts()
     {
-        var any = _desk.State.Icons.Count > 0; Found.Text = any ? Text.Found(_desk.State.Icons.Count) : Text.Empty; OnlyIcons.IsEnabled = any; PutBackHome.Visibility = _desk.CanPutBack ? Visibility.Visible : Visibility.Collapsed;
-        LayoutGrid.Children.Clear(); _thumbs.Clear(); if (!any) return;
-        foreach (var kind in Enum.GetValues<LayoutKind>())
+        var any = _desk.State.Icons.Count > 0; Found.Text = !any ? Text.Empty : _screens > Connected ? Text.OnlyLooking(_screens, Connected) : Text.Found(_desk.State.Icons.Count);
+        OnlyIcons.IsEnabled = MakeOwn.IsEnabled = GroupsButton.IsEnabled = any; PutBackHome.Visibility = _desk.CanPutBack ? Visibility.Visible : Visibility.Collapsed;
+        LayoutGrid.Children.Clear(); if (!any) return; var stage = StageOf(_screens); LayoutGrid.Columns = _screens switch { 1 => 4, 2 => 3, _ => 2 };
+        foreach (var own in _desk.Own.All.Where(p => p.Screens == _screens)) Add(new(null, own), own.Name, Text.OwnNote);
+        foreach (var kind in Layouts.For(_screens)) { var (name, note) = Text.Layout(kind, _screens); Add(new(kind, null), name, note); }
+
+        void Add(Choice choice, string name, string note)
         {
-            var (name, note) = Text.Layout(kind); var map = new DesktopMap(); map.Show(_desk, _desk.Plan(kind), Theme, null, false); _thumbs.Add((kind, map));
+            var map = new DesktopMap(); map.Show(_desk, stage, _desk.Plan(choice, stage), Theme, null, false);
             var ring = new Border { CornerRadius = new(18), BorderThickness = new(3), BorderBrush = Brushes.Transparent, Padding = new(2), Child = map };
-            var words = new StackPanel { Margin = new(6, 6, 6, 0) }; words.Children.Add(new TextBlock { Text = name, Style = (Style)FindResource("Head"), FontSize = 18 }); words.Children.Add(new TextBlock { Text = note, Style = (Style)FindResource("QuietText"), FontSize = 13.5, LineHeight = 21 });
+            var words = new StackPanel { Margin = new(6, 6, 6, 0) }; words.Children.Add(new TextBlock { Text = name, Style = (Style)FindResource("Head"), FontSize = 18, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new(0, 0, choice.Own is null ? 0 : 76, 0) });
+            words.Children.Add(new TextBlock { Text = note, Style = (Style)FindResource("QuietText"), FontSize = 13.5, LineHeight = 21 });
             var all = new DockPanel { Background = Brushes.Transparent, LastChildFill = true }; DockPanel.SetDock(words, Dock.Bottom); all.Children.Add(words); all.Children.Add(ring);
-            var button = new Button { Style = (Style)FindResource("Layout"), Content = all, Margin = new(5, 0, 5, 12), VerticalAlignment = VerticalAlignment.Top }; AutomationProperties.SetName(button, $"{name}. {note}");
+            var button = new Button { Style = (Style)FindResource("Layout"), Content = all }; AutomationProperties.SetName(button, $"{name}. {note}");
             void Mark(bool on) => ring.BorderBrush = on ? (Brush)FindResource("Ink") : Brushes.Transparent;
             button.MouseEnter += (_, _) => { Mark(true); map.Play(); }; button.MouseLeave += (_, _) => Mark(button.IsKeyboardFocused); button.GotKeyboardFocus += (_, _) => { Mark(true); if (!button.IsMouseOver) map.Play(); }; button.LostKeyboardFocus += (_, _) => Mark(button.IsMouseOver);
-            button.Click += (_, _) => Open(kind); LayoutGrid.Children.Add(button);
+            button.Click += (_, _) => Open(choice); var card = new System.Windows.Controls.Grid { Margin = new(5, 0, 5, 14), VerticalAlignment = VerticalAlignment.Top }; card.Children.Add(button);
+            if (choice.Own is { } own)
+            {
+                var edit = new Button { Style = (Style)FindResource("SmallButton"), Content = Text.EditLayout, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new(0, 0, 6, 16) };
+                AutomationProperties.SetName(edit, $"{Text.EditLayout}: {name}"); edit.Click += (_, _) => OpenMaker(own); card.Children.Add(edit);
+            }
+            LayoutGrid.Children.Add(card);
         }
     }
 
-    void ShowPicker() { Hide(Trouble); Hide(Preview); Picker.Visibility = Visibility.Visible; BuildLayouts(); }
+    /// <summary>Rebuilds a row of choices without losing the keyboard's place in it.</summary>
+    static void Keep(Panel panel, Action build)
+    {
+        var at = panel.IsKeyboardFocusWithin ? panel.Children.Cast<UIElement>().ToList().FindIndex(c => c.IsKeyboardFocusWithin) : -1; panel.Children.Clear(); build();
+        if (at >= 0 && panel.Children.Count > 0) { panel.UpdateLayout(); panel.Children[Math.Min(at, panel.Children.Count - 1)].Focus(); }
+    }
+
+    void Only(UIElement screen) { foreach (var s in new UIElement[] { Picker, Preview, Maker, GroupScreen, Trouble }) s.Visibility = s == screen ? Visibility.Visible : Visibility.Collapsed; }
+    void ShowPicker() { Only(Picker); BuildLayouts(); }
     void OnBack(object s, RoutedEventArgs e) { Hide(Notice); ShowPicker(); CheckLook(); }
-    void OnOnlyIcons(object s, RoutedEventArgs e) { LookSwitch.IsChecked = true; Open(null); }
+    void OnOnlyIcons(object s, RoutedEventArgs e) { LookSwitch.IsChecked = true; Open(default); }
     void OnRetry(object s, RoutedEventArgs e) => Reload();
 
     // ---- second screen ----
-    void Open(LayoutKind? kind)
+    void Open(Choice choice)
     {
-        if (_busy) return; _kind = kind; Hide(Notice);
+        if (_busy) return; _choice = choice; Hide(Notice);
         try { _desk.Refresh(); } catch (Exception e) when (e is COMException or InvalidOperationException) { Reload(); return; }
-        Hide(Picker); Preview.Visibility = Visibility.Visible; ShowPreview(true); ArrangeButton.Focus();
+        Only(Preview); ShowPreview(true); if (ArrangeButton.IsEnabled) ArrangeButton.Focus(); else BackButton.Focus();
     }
 
     void ShowPreview(bool play)
     {
-        var (name, note) = _kind is { } k ? Text.Layout(k) : Text.Keep; LayoutName.Text = name; LayoutNote.Text = note; ArrangeButton.Content = _kind is null ? Text.ApplyLook : Text.Arrange;
-        LookSwitch.Content = Text.LookSwitch(Theme); var (change, leave, admin) = _desk.LookCounts(); var on = LookSwitch.IsChecked == true; LookNote.Text = on ? Text.LookNote(change, leave, admin) : ""; LookNote.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-        Map.Show(_desk, _desk.Plan(_kind), Theme, on ? Theme : null, play); PutBackButton.IsEnabled = _desk.CanPutBack && !_busy;
+        var screens = ScreensFor(_choice); var stage = StageOf(screens); EditOwn.Visibility = _choice.Own is null ? Visibility.Collapsed : Visibility.Visible;
+        var (name, note) = _choice.Own is { } own ? (own.Name, Text.OwnNote) : _choice.Kind is { } k ? Text.Layout(k, screens) : Text.Keep; LayoutName.Text = name; LayoutNote.Text = note; ArrangeButton.Content = _choice.Keeps ? Text.ApplyLook : Text.Arrange; ArrangeButton.IsEnabled = stage.Real && !_busy;
+        LookSwitch.Content = Text.LookSwitch(Theme); var (change, leave, admin) = _desk.LookCounts(); var on = LookSwitch.IsChecked == true; LookNote.Text = on ? Text.LookNote(change, leave, admin, _desk.LookReachesTaskbar) : ""; LookNote.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        Map.Show(_desk, stage, _desk.Plan(_choice, stage), Theme, on ? Theme : null, play); PutBackButton.IsEnabled = _desk.CanPutBack && !_busy;
 
         GroupList.Children.Clear();
-        foreach (var g in _desk.State.Icons.GroupBy(i => i.Category).OrderBy(g => g.Key))
+        foreach (var g in stage.Icons.GroupBy(i => i.Group).OrderBy(g => g.First().Rank))
         {
             var row = new DockPanel { Margin = new(0, 0, 0, 5) }; var count = new TextBlock { Text = Text.N(g.Count()), FontSize = 14.5, Foreground = (Brush)FindResource("Quiet") }; DockPanel.SetDock(count, Dock.Right); row.Children.Add(count);
-            row.Children.Add(new TextBlock { Text = Text.Of(g.Key), FontSize = 14.5 }); row.ToolTip = string.Join("\n", g.Select(i => i.Name)); GroupList.Children.Add(row);
+            row.Children.Add(new TextBlock { Text = _desk.NameOf(g.Key), FontSize = 14.5 }); row.ToolTip = string.Join("\n", g.Select(i => i.Name)); GroupList.Children.Add(row);
         }
-        var state = _desk.State; WindowsNote.Text = _kind is not { } kind ? "" : state.AutoArrange ? Text.AutoArrangeNote : Layouts.IsFreeform(kind) && state.SnapToGrid ? Text.SnapNote : ""; WindowsNote.Visibility = WindowsNote.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        var state = _desk.State; var stay = Staying(_choice, stage);
+        WindowsNote.Text = !stage.Real ? Text.OnlyLooking(screens, Connected) : _choice.Keeps ? "" : string.Join(" ", new[] { stay > 0 ? Text.StayPut(stay) : "", state.AutoArrange ? Text.AutoArrangeNote : _choice.Freeform && state.SnapToGrid ? Text.SnapNote : "" }.Where(t => t.Length > 0)); WindowsNote.Visibility = WindowsNote.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
+
+    /// <summary>How many monitors a choice is for. Keeping today's places concerns all of them.</summary>
+    int ScreensFor(Choice c) => c.Keeps ? Connected : c.Own?.Screens ?? _screens;
+    static int Staying(Choice c, Stage stage) => c.Own is { } own ? Layouts.Count(own, stage.Icons, stage.Grids).Staying : 0;
 
     void OnLookSwitch(object s, RoutedEventArgs e) { if (_ready && Preview.IsVisible && !_busy) ShowPreview(false); }
 
     async void OnArrange(object s, RoutedEventArgs e) => await Run(Text.Working, async () =>
     {
-        var look = LookSwitch.IsChecked == true ? Theme : (IconLook?)null; var had = _desk.HasLook; var r = await _desk.Arrange(_kind, look); LookSwitch.IsChecked = _desk.HasLook;
-        var words = _kind is null ? "" : Text.Done(_desk.State.Icons.Count(i => !i.Pinned) - r.Stuck, r.Stuck);
+        var look = LookSwitch.IsChecked == true ? Theme : (IconLook?)null; var had = _desk.HasLook; var choice = _choice; var screens = ScreensFor(choice); var r = await _desk.Arrange(choice, screens, look); LookSwitch.IsChecked = _desk.HasLook;
+        var stage = StageOf(screens); var words = choice.Keeps ? "" : Text.Done(stage.Icons.Count(i => !i.Pinned) - Staying(choice, stage) - r.Stuck, r.Stuck);
         if (r.Look is { Done: > 0 } l && (look is not null || had)) words += " " + (look is null ? Text.Restored : Text.Drawn(l.Done)); if (r.Look is { Refused: > 0 and var no }) words += " " + Text.Refused(no);
         return words.Trim();
     });

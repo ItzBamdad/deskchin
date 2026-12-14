@@ -83,6 +83,23 @@ public sealed class ShellTests : IDisposable
         finally { SystemIcon.Root = saved; }
     });
 
+    static MonitorInfo Display(int x, int y, int w, int h, bool main = false, int taskbar = 48) => new() { Monitor = new() { Left = x, Top = y, Right = x + w, Bottom = y + h }, Work = new() { Left = x, Top = y, Right = x + w, Bottom = y + h - taskbar }, Flags = main ? 1 : 0 };
+    static DesktopIcon At(int x, int y) => new($"{x},{y}", "i", "i", IconKind.File, x, y);
+
+    [Fact] public void A_monitor_left_of_the_main_one_shifts_the_icons_coordinates()
+    {
+        // The main display is at 0,0 and a taller one stands to its left, 200 px higher. The desktop window starts at that one's corner.
+        var (s, size) = DesktopView.Measure([Display(0, 0, 1920, 1080, true), Display(-1200, -200, 1200, 1920)], new Point { X = -1200, Y = -200 }, [At(1214, 202), At(1214, 302), At(1290, 202)], 76, 100, 48, 96);
+        Assert.Equal([false, true], s.Select(x => x.Main)); Assert.Equal(new Area(0, 0, 1200, 1920), s[0].Bounds); Assert.Equal(new Area(1200, 200, 1920, 1080), s[1].Bounds); Assert.Equal(new Spot(-1200, -200), s[0].Corner);
+        Assert.Equal(new Spot(1214, 202), s[1].Grid.At(0, 0)); Assert.Equal(new Spot(14, 2), s[0].Grid.At(0, 0)); Assert.Equal((10, 18, 48), (s[1].Grid.Rows, s[0].Grid.Rows, size));
+        var state = new DesktopState([], s, size, 0); Assert.Equal((0, 1, 1), (state.ScreenOf(10, 10), state.ScreenOf(1300, 900), state.ScreenOf(-9000, 5)));
+    }
+
+    [Fact] public void Display_scaling_gives_the_real_icon_size()
+    {
+        var (s, size) = DesktopView.Measure([Display(0, 0, 2560, 1440, true)], new Point(), [At(21, 3), At(21, 153), At(135, 3)], 114, 150, 48, 144); Assert.Equal(72, size); Assert.Equal((21, 3), (s[0].Grid.OffsetX, s[0].Grid.OffsetY));
+    }
+
     [Theory, InlineData(0, 50, 50), InlineData(2, 5, 5), InlineData(3, 50, 5), InlineData(4, 5, 5), InlineData(1, 5, 5)]
     public void Wallpaper_is_laid_out_like_windows_does(int position, int x, int y) => Sta(() =>
     {
@@ -93,11 +110,11 @@ public sealed class ShellTests : IDisposable
 
     [Fact, Trait("Needs", "Desktop")] public void Reads_the_real_desktop_without_changing_it() => Sta(() =>
     {
-        var a = DesktopView.Read(); Assert.InRange(a.Grid.CellWidth, 40, 400); Assert.InRange(a.IconSize, 16, 256); Assert.True(a.Screen.Width > 600);
-        var (wall, stamp) = Wallpaper.Read(a.Screen); Assert.Equal((a.Screen.Width, a.Screen.Height), (wall.Width, wall.Height)); Assert.NotEmpty(stamp);
+        var a = DesktopView.Read(); var main = a.Screens[a.MainScreen]; Assert.InRange(main.Grid.CellWidth, 40, 400); Assert.InRange(a.IconSize, 16, 256); Assert.True(main.Bounds.Width > 600);
+        foreach (var s in a.Screens) { var (wall, stamp) = Wallpaper.Read(s); Assert.Equal((s.Bounds.Width, s.Bounds.Height), (wall.Width, wall.Height)); Assert.NotEmpty(stamp); }
         foreach (var i in a.Icons) Assert.NotNull(DesktopView.Artwork(i.Path));
         if (Environment.GetEnvironmentVariable("DESKCHIN_TRY_MOVE") is not null) Assert.Empty(DesktopView.Move(a.Icons.ToDictionary(i => i.Id, i => new Spot(i.X, i.Y)), null));     // sends every icon to where it already is
         var b = DesktopView.Read(); Assert.Equal(a.Icons, b.Icons); Assert.Equal(a.Flags, b.Flags);
-        if (Environment.GetEnvironmentVariable("DESKCHIN_SHOW") is { } f) File.WriteAllLines(f, a.Icons.Select(i => $"{i.X,5},{i.Y,4}  {i.Kind,-8} {i.Category,-11} {i.Name}").Prepend($"{a.Grid} {a.Screen} icon={a.IconSize} flags={a.Flags:X}"));
+        if (Environment.GetEnvironmentVariable("DESKCHIN_SHOW") is { } f) File.WriteAllLines(f, a.Icons.Select(i => $"{i.X,5},{i.Y,4}  {i.Kind,-8} {i.Category,-11} {i.Name}").Prepend($"{string.Join(" ", a.Screens)} icon={a.IconSize} flags={a.Flags:X}"));
     });
 }

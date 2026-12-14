@@ -17,6 +17,9 @@
     <ProjectReference Include="..\Deskchin.Shell\Deskchin.Shell.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Deskchin.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <Resource Include="..\..\assets\fonts\SpaceGrotesk-SemiBold.ttf;..\..\assets\fonts\Inter-*.ttf;..\..\assets\fonts\Vazirmatn-Variable.ttf" Link="Fonts\%(Filename)%(Extension)" />
     <!-- Anjoman Max is a commercial font, so it is not in this repository. Without it the Persian interface uses Vazirmatn. -->
     <Resource Include="..\..\brand\fonts\app\AnjomanMax-*.ttf" Link="Fonts\%(Filename)%(Extension)" />

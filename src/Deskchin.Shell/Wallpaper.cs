@@ -5,12 +5,13 @@ using System.Windows.Media.Imaging;
 using Deskchin.Render;
 namespace Deskchin.Shell;
 
-/// <summary>Rebuilds the main monitor's wallpaper the way Windows paints it: fill, fit, stretch, tile, centre or span.</summary>
+/// <summary>Rebuilds a monitor's wallpaper the way Windows paints it: fill, fit, stretch, tile, centre or span.</summary>
 public static class Wallpaper
 {
     /// <summary>The stamp changes whenever the wallpaper does, so the app can tell that glass icons need redrawing.</summary>
-    public static (Picture Picture, string Stamp) Read(Area screen)
+    public static (Picture Picture, string Stamp) Read(Screen on)
     {
+        var screen = on.Bounds;
         string? file = null; var position = 4; uint color = 0; var monitor = new Rect { Right = screen.Width, Bottom = screen.Height }; var all = monitor;
         try
         {
@@ -20,7 +21,7 @@ public static class Wallpaper
             {
                 if (w.GetMonitorDevicePathAt(i, out var p) < 0) continue;
                 var id = Take(p); if (id.Length == 0 || w.GetMonitorRECT(id, out var r) != 0) continue;
-                if (r.Left == 0 && r.Top == 0) { main = id; monitor = r; }
+                if (r.Left == on.Corner.X && r.Top == on.Corner.Y) { main = id; monitor = r; }
                 all = first ? r : new Rect { Left = Math.Min(all.Left, r.Left), Top = Math.Min(all.Top, r.Top), Right = Math.Max(all.Right, r.Right), Bottom = Math.Max(all.Bottom, r.Bottom) };
                 first = false;
             }
