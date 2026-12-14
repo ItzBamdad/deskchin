@@ -56,6 +56,7 @@ public sealed class ShellTests : IDisposable
     {
         var web = Url("site.url", "Modified=70B2\r\n[Extra]\r\nKept=1\r\n"); var whole = File.ReadAllText(web.Path); var before = DesktopView.Artwork(web.Path, 48)!; var c = Changer();
         c.Apply([web], Usual, RedIcon, Never); var now = DesktopView.Artwork(web.Path, 48)!; var mid = (24 * 48 + 24) * 4; Assert.Equal((0, 0, 255), (now.Bgra[mid], now.Bgra[mid + 1], now.Bgra[mid + 2]));
+        foreach (var n in new[] { 16, 32, 48, 256 }) Assert.True(IsRed(DesktopView.Extract(Shortcut.Icon(web.Path), n)!));                      // Windows often takes a smaller one for these
         c.Restore(Never); Assert.Equal(before.Bgra, DesktopView.Artwork(web.Path, 48)!.Bgra); Assert.Equal(whole, File.ReadAllText(web.Path));
     });
 

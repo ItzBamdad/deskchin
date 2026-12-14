@@ -105,7 +105,7 @@ public sealed class IconChanger
                 var file = isProtected ? Path.Combine(folder, Key(icon.Path) + ".ico") : Path.Combine(folder, $"{Key(icon.Path)}-{DateTime.UtcNow.Ticks:x}.ico");
                 var original = ours ? before!.Original : Shortcut.Icon(icon.Path);
                 if (!ours) { KeepArt(icon.Path, art, sizes.Original.Select(n => DesktopView.Artwork(icon.Path, n))); Remember(new(icon.Path, original, file)); }
-                File.WriteAllBytes(file, Mix(sizes, draw(icon, art), art, Kept(icon.Path)));
+                File.WriteAllBytes(file, Mix(Shortcut.IsUrl(icon.Path) ? sizes.Everywhere : sizes, draw(icon, art), art, Kept(icon.Path)));
 
                 if (!isProtected) { Shortcut.SetIcon(icon.Path, file + ",0"); Remember(new(icon.Path, original, file)); if (before is not null && before.IconFile != file) Delete(before.IconFile); done++; }
                 else if (ours) { Native.SHUpdateImageW(file, 0, 0, Native.Shell_GetCachedImageIndexW(file, 0, 0)); Shortcut.Refresh(icon.Path); done++; }

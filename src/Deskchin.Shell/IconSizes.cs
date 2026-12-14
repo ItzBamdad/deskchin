@@ -18,6 +18,12 @@ public sealed record IconSizes(IReadOnlyList<int> Redrawn, IReadOnlyList<int> Or
         var all = new[] { 16, 20, 24, 32, 40, 48, 64, 96, 128, 256, small, taskbar, usual, desktop }.Where(n => n is > 0 and <= 256).Distinct().Order().ToList();
         return new(all.Where(n => n > above && n <= upTo).ToList(), all.Where(n => n <= above || n > upTo).ToList());
     }
+    /// <summary>
+    /// The same sizes, all in the new look. For web shortcuts: Windows often shows a smaller picture of theirs than the desktop's size,
+    /// and Start has its own copy of the file, so nothing else changes with them.
+    /// </summary>
+    public IconSizes Everywhere => new(Redrawn.Concat(Original).Order().ToList(), []);
+
     static int Round(double n) => (int)Math.Round(n);
 
     /// <summary>True when the desktop shows icons as small as the taskbar's, so the two cannot look different.</summary>

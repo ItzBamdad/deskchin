@@ -7,7 +7,7 @@ namespace Deskchin.Shell;
 /// <summary>Reads and changes the icon of .lnk and .url files. Nothing else in them is touched.</summary>
 static class Shortcut
 {
-    static bool IsUrl(string path) => path.EndsWith(".url", StringComparison.OrdinalIgnoreCase);
+    public static bool IsUrl(string path) => path.EndsWith(".url", StringComparison.OrdinalIgnoreCase);
     static IShellLinkW New() => (IShellLinkW)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("00021401-0000-0000-C000-000000000046"))!)!;
     static IShellLinkW Open(string path, uint mode) { var link = New(); Native.Check(((IPersistFile)link).Load(path, mode)); return link; }
 
