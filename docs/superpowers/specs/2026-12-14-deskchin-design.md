@@ -65,4 +65,5 @@ Unit tests for every layout rule and the classifier; round-trip tests for snapsh
 - First version arranges the primary monitor; icons on other monitors stay where they are.
 - The app opens in Persian when Windows is in Persian, otherwise in English. One click switches.
 - Circle and Heart need Windows' "Align icons to grid" off. The app turns it off for those two, says so, and "Put back" restores it. "Auto arrange" is handled the same way for every layout.
-- No background process by default. Redrawing glass icons after a wallpaper change is an opt-in switch.
+- No background process. Deskchin checks the wallpaper when it opens and offers a redraw; an automatic redraw can come later.
+- Folders keep their icons in the first version, because changing them means writing a file inside the folder.

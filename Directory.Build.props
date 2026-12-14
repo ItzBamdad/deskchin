@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Version>0.1.0</Version>
+    <Authors>ItzBamdad</Authors>
+    <Copyright>Copyright (c) 2026 ItzBamdad</Copyright>
+    <RepositoryUrl>https://github.com/ItzBamdad/deskchin</RepositoryUrl>
+  </PropertyGroup>
+</Project>

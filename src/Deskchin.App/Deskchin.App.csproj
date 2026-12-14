@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>Deskchin</AssemblyName>
+    <RootNamespace>Deskchin.App</RootNamespace>
+    <AssemblyTitle>Deskchin</AssemblyTitle>
+    <Description>Arranges your Windows desktop icons in the layout you pick.</Description>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\brand\icons\deskchin-glass.ico</ApplicationIcon>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Deskchin.Core\Deskchin.Core.csproj" />
+    <ProjectReference Include="..\Deskchin.Render\Deskchin.Render.csproj" />
+    <ProjectReference Include="..\Deskchin.Shell\Deskchin.Shell.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="..\..\assets\fonts\SpaceGrotesk-SemiBold.ttf;..\..\assets\fonts\Inter-*.ttf;..\..\assets\fonts\Vazirmatn-Variable.ttf" Link="Fonts\%(Filename)%(Extension)" />
+    <!-- Anjoman Max is a commercial font, so it is not in this repository. Without it the Persian interface uses Vazirmatn. -->
+    <Resource Include="..\..\brand\fonts\app\AnjomanMax-*.ttf" Link="Fonts\%(Filename)%(Extension)" />
+    <Resource Include="..\..\brand\icons\deskchin-*.ico;..\..\brand\icons\deskchin-*-512.png;..\..\brand\src\wordmark-*.paths" Link="Brand\%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

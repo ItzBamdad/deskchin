@@ -1,0 +1,41 @@
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Windows;
+using Deskchin.Shell;
+namespace Deskchin.App;
+
+public partial class App : Application
+{
+    Mutex? _single;
+
+    /// <summary>A crash leaves a readable note next to the settings instead of vanishing.</summary>
+    public App() => AppDomain.CurrentDomain.UnhandledException += (_, x) =>
+    {
+        try
+        {
+            Directory.CreateDirectory(Settings.Folder);
+            File.WriteAllText(Path.Combine(Settings.Folder, "crash.txt"), $"{DateTime.UtcNow:u} Deskchin {typeof(App).Assembly.GetName().Version}\n{x.ExceptionObject}");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    };
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        if (e.Args is ["--set-public-icons", var job]) { Shutdown(IconChanger.RunJob(job)); return; }       // the admin helper: no window, one job, done
+
+        _single = new Mutex(true, "Local\\ItzBamdad.Deskchin", out var first);
+        if (!first) { ShowOther(); Shutdown(); return; }
+        TaskbarIcon.Register();
+        MainWindow = new MainWindow(Settings.Load()); MainWindow.Show();
+    }
+
+    static void ShowOther()
+    {
+        using var me = Process.GetCurrentProcess();
+        foreach (var p in Process.GetProcessesByName(me.ProcessName)) using (p) if (p.Id != me.Id && p.MainWindowHandle != IntPtr.Zero) { ShowWindow(p.MainWindowHandle, 9); SetForegroundWindow(p.MainWindowHandle); }
+    }
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int how);
+}
