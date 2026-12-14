@@ -92,7 +92,7 @@ public sealed class IconChanger
     public ChangeResult Apply(IReadOnlyList<DesktopIcon> icons, IconSizes sizes, Func<DesktopIcon, Picture, Func<int, Picture>> draw, Func<string, bool> askAdmin)
     {
         int done = 0, skipped = 0; var forAdmin = new List<Job>();
-        foreach (var icon in icons)
+        foreach (var icon in icons.OrderBy(i => SystemIcon.Id(i.Path) is not null))          // Windows' own icons last: each makes Explorer reload the desktop, and it must not do that halfway through the rest
         {
             try
             {
@@ -120,7 +120,7 @@ public sealed class IconChanger
     public ChangeResult Restore(Func<string, bool> askAdmin)
     {
         int done = 0, skipped = 0; var forAdmin = new List<Job>();
-        foreach (var c in _changed.Values.ToList())
+        foreach (var c in _changed.Values.OrderBy(c => c.Values is not null).ToList())
         {
             try
             {

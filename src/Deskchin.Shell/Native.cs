@@ -22,8 +22,6 @@ static class Native
     [DllImport("user32.dll")] public static extern bool GetIconInfo(IntPtr icon, out IconInfo info);
     [DllImport("user32.dll")] public static extern int GetDpiForSystem();
     [DllImport("user32.dll")] public static extern int GetDpiForWindow(IntPtr h);
-    [DllImport("user32.dll")] public static extern IntPtr GetWindowDpiAwarenessContext(IntPtr h);
-    [DllImport("user32.dll")] public static extern int GetAwarenessFromDpiAwarenessContext(IntPtr context);
     [DllImport("user32.dll")] public static extern int GetSystemDpiForProcess(IntPtr process);
     [DllImport("user32.dll")] public static extern int GetWindowThreadProcessId(IntPtr h, out int process);
     [DllImport("kernel32.dll")] public static extern IntPtr OpenProcess(uint access, bool inherit, int id);

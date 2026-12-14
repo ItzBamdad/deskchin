@@ -36,14 +36,14 @@ public static class DesktopView
 
     public static DesktopState Read()
     {
-        var view = Connect(out var window); var real = new Ruler(view, window);
-        var cell = real.Cell; Native.Check(view.GetCurrentFolderFlags(out var flags));
+        var view = Connect(out var window);
+        var cell = Cell(view, window); Native.Check(view.GetCurrentFolderFlags(out var flags));
         if (view.GetViewModeAndIconSize(out _, out var iconSize) < 0 || iconSize < 16) iconSize = 48;
         var origin = new Point(); Native.ClientToScreen(window, ref origin);
         var icons = new List<DesktopIcon>();
         Each(view, (pidl, item, path) =>
         {
-            view.GetItemPosition(pidl, out var p); p = real.Pixels(p); item.GetAttributes(FolderAttribute, out var attributes);
+            view.GetItemPosition(pidl, out var p); item.GetAttributes(FolderAttribute, out var attributes);
             var kind = KindOf(path, (attributes & FolderAttribute) != 0);
             var icon = new DesktopIcon(path, Name(item, 0), path, kind, p.X, p.Y, kind == IconKind.Shortcut ? Shortcut.Target(path) : null);
             icons.Add(icon with { Category = Classifier.Classify(icon) });
@@ -53,21 +53,13 @@ public static class DesktopView
     }
 
     /// <summary>
-    /// On Windows 11 the desktop keeps counting at the display scaling Explorer started with, and Windows enlarges the result.
-    /// Everything else here is in real pixels, so positions are converted on the way in and out.
+    /// The size of one cell. Positions are always in real pixels, but after a change of display scaling Windows 11 keeps
+    /// giving the cell at the scaling it had before, until you sign in again. Its own window still has that scaling too.
     /// </summary>
-    internal sealed class Ruler
+    static Point Cell(IFolderView2 view, IntPtr window)
     {
-        readonly double _share = 1;
-        public Point Cell { get; }
-        public Ruler(IFolderView2 view, IntPtr window)
-        {
-            Native.Check(view.GetSpacing(out var told)); var its = Native.GetDpiForWindow(window);
-            if (its > 0 && Native.GetAwarenessFromDpiAwarenessContext(Native.GetWindowDpiAwarenessContext(window)) < 2) _share = (double)Native.GetDpiForSystem() / its;
-            Cell = Pixels(told);
-        }
-        public Point Pixels(Point p) => new() { X = (int)Math.Round(p.X * _share), Y = (int)Math.Round(p.Y * _share) };
-        public Point Told(int x, int y) => new() { X = (int)Math.Round(x / _share), Y = (int)Math.Round(y / _share) };
+        Native.Check(view.GetSpacing(out var told)); int now = Native.GetDpiForSystem(), then = Native.GetDpiForWindow(window);
+        return then <= 0 || then == now ? told : new() { X = (int)Math.Round((double)told.X * now / then), Y = (int)Math.Round((double)told.Y * now / then) };
     }
 
     /// <summary>The display scaling Explorer started with. Its icon sizes stay tied to that one until you sign in again. Null when Explorer does not say.</summary>
@@ -152,21 +144,21 @@ public static class DesktopView
         if (spots.Count == 0) return [];
         var view = Connect(out var window); uint mask = AutoArrangeFlag, flags = 0;
         if (snap is { } s) { mask |= SnapFlag; if (s) flags |= SnapFlag; }
-        Native.Check(view.SetCurrentFolderFlags(mask, flags)); var real = new Ruler(view, window); Place(view, real, spots);
-        return Misplaced(view, real, spots, Math.Max(2, Math.Min(real.Cell.X, real.Cell.Y) / 2));                       // Windows may nudge an icon onto its own grid, which is fine
+        Native.Check(view.SetCurrentFolderFlags(mask, flags)); var cell = Cell(view, window); Place(view, spots);
+        return Misplaced(view, spots, Math.Max(2, Math.Min(cell.X, cell.Y) / 2));                       // Windows may nudge an icon onto its own grid, which is fine
     }
 
     /// <summary>Puts positions and the two desktop settings back exactly as the snapshot has them.</summary>
     public static IReadOnlyList<string> Restore(Snapshot snapshot)
     {
-        var view = Connect(out var window); var real = new Ruler(view, window);
+        var view = Connect(out _);
         Native.Check(view.SetCurrentFolderFlags(AutoArrangeFlag | SnapFlag, snapshot.ViewFlags & SnapFlag));
-        Place(view, real, snapshot.Spots); var lost = Misplaced(view, real, snapshot.Spots, 2);
+        Place(view, snapshot.Spots); var lost = Misplaced(view, snapshot.Spots, 2);
         if ((snapshot.ViewFlags & AutoArrangeFlag) != 0) Native.Check(view.SetCurrentFolderFlags(AutoArrangeFlag, AutoArrangeFlag));
         return lost;
     }
 
-    static void Place(IFolderView2 view, Ruler real, IReadOnlyDictionary<string, Spot> spots)
+    static void Place(IFolderView2 view, IReadOnlyDictionary<string, Spot> spots)
     {
         var pidls = new List<IntPtr>(); var points = new List<Point>();
         try
@@ -177,7 +169,7 @@ public static class DesktopView
             {
                 if (view.Item(i, out var pidl) < 0) continue;
                 var iid = ShellItem; var known = Native.SHCreateItemWithParent(IntPtr.Zero, folder, pidl, ref iid, out var o) >= 0;
-                if (known && spots.TryGetValue(Name((IShellItem)o, ParsingName), out var s)) { pidls.Add(pidl); points.Add(real.Told(s.X, s.Y)); }
+                if (known && spots.TryGetValue(Name((IShellItem)o, ParsingName), out var s)) { pidls.Add(pidl); points.Add(new() { X = s.X, Y = s.Y }); }
                 else Marshal.FreeCoTaskMem(pidl);
             }
             if (pidls.Count > 0) Native.Check(view.SelectAndPositionItems((uint)pidls.Count, [.. pidls], [.. points], 0x80));      // SVSI_POSITIONITEM
@@ -185,14 +177,14 @@ public static class DesktopView
         finally { foreach (var p in pidls) Marshal.FreeCoTaskMem(p); }
     }
 
-    static List<string> Misplaced(IFolderView2 view, Ruler real, IReadOnlyDictionary<string, Spot> spots, int slack)
+    static List<string> Misplaced(IFolderView2 view, IReadOnlyDictionary<string, Spot> spots, int slack)
     {
         var lost = new List<string>();
         Each(view, (pidl, _, path) =>
         {
             if (!spots.TryGetValue(path, out var s)) return;
             if (view.GetItemPosition(pidl, out var p) < 0) { lost.Add(path); return; }
-            p = real.Pixels(p); if (Math.Abs(p.X - s.X) > slack || Math.Abs(p.Y - s.Y) > slack) lost.Add(path);
+            if (Math.Abs(p.X - s.X) > slack || Math.Abs(p.Y - s.Y) > slack) lost.Add(path);
         });
         return lost;
     }
