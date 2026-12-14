@@ -45,6 +45,8 @@ public enum Trouble
     NoPermission,
     /// <summary>This desktop does not show icons at all.</summary>
     NoIcons,
+    /// <summary>The program that draws the desktop is in the middle of something and cannot start again.</summary>
+    Busy,
     Unknown,
 }
 

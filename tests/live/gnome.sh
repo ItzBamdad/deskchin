@@ -12,4 +12,6 @@ cat > "$OUT/shot.sh" <<'S'
 gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/Shell/Screenshot --method org.gnome.Shell.Screenshot.Screenshot false false "$1" > /dev/null
 S
 gdbus call --session --dest com.rastersoft.dingextension --object-path /com/rastersoft/dingextension/control --method org.gtk.Actions.Describe desktopGeometry
-gnome-shell --version; "$APP" "$OUT" "$OUT/shot.sh"; CODE=$?; kill %1; exit $CODE
+gnome-shell --version; "$APP" "$OUT" "$OUT/shot.sh"; CODE=$?
+export DISPLAY=:$(ls /tmp/.X11-unix | sed 's/X//' | tail -1) XAUTHORITY=$(ls $XDG_RUNTIME_DIR/.mutter-Xwaylandauth* 2>/dev/null | head -1); "$(dirname "$APP")/../ui/Deskchin" > "$OUT/ui.txt" 2>&1 & sleep 10
+bash "$OUT/shot.sh" "$OUT/8-app.png"; head -20 "$OUT/ui.txt"; kill %2 %1; exit $CODE

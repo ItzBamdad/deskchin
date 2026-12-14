@@ -15,6 +15,14 @@ public static class Platform
         return (new Unsupported(), Os.Gnome);
     }
 
+    /// <summary>True when the user asked the system for less movement on screen.</summary>
+    public static bool LessMotion(Os os) => os switch
+    {
+        Os.Mac => Command.Run("defaults", ["read", "com.apple.universalaccess", "reduceMotion"]).Out.Trim() == "1",
+        Os.Gnome => Command.Run("gsettings", ["get", "org.gnome.desktop.interface", "enable-animations"]).Out.Trim() == "false",
+        Os.Kde => Linux.KdeDesktop.NoAnimations, _ => false,
+    };
+
     /// <summary>A desktop Deskchin cannot talk to yet, such as Xfce or Cinnamon.</summary>
     sealed class Unsupported : IDesktop
     {

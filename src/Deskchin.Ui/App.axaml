@@ -1,0 +1,105 @@
+<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="Deskchin.Ui.App" Name="Deskchin">
+  <Application.Resources>
+    <!-- Brushes and fonts (Veil, Ink, Quiet, Hot, HotHover, HotInk, Fill, FillHover, Rim, Solid, FontHead, WeightHead, FontBody) are set by Look.cs -->
+    <FocusAdornerTemplate x:Key="Focus"><Border BorderBrush="{DynamicResource Ink}" BorderThickness="2" CornerRadius="15" Margin="-3" /></FocusAdornerTemplate>
+
+    <!-- Quiet button: everything except the one action that moves icons -->
+    <ControlTheme x:Key="Soft" TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}" /><Setter Property="Background" Value="{DynamicResource Fill}" /><Setter Property="Padding" Value="20,0" /><Setter Property="Height" Value="44" /><Setter Property="CornerRadius" Value="13" />
+      <Setter Property="FontSize" Value="14.5" /><Setter Property="FontWeight" Value="Medium" /><Setter Property="Cursor" Value="Hand" /><Setter Property="FocusAdorner" Value="{StaticResource Focus}" />
+      <Setter Property="Template"><ControlTemplate>
+        <Panel><Border x:Name="B" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" /><Border x:Name="H" Background="{DynamicResource FillHover}" CornerRadius="{TemplateBinding CornerRadius}" Opacity="0" />
+          <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Panel>
+      </ControlTemplate></Setter>
+      <Style Selector="^:pointerover /template/ Border#H"><Setter Property="Opacity" Value="1" /></Style>
+      <Style Selector="^:pressed"><Setter Property="Opacity" Value=".8" /></Style>
+      <Style Selector="^:disabled"><Setter Property="Opacity" Value=".45" /></Style>
+    </ControlTheme>
+    <ControlTheme x:Key="SmallButton" TargetType="Button" BasedOn="{StaticResource Soft}"><Setter Property="Height" Value="30" /><Setter Property="Padding" Value="11,0" /><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="Normal" /><Setter Property="Margin" Value="0,0,6,6" /><Setter Property="CornerRadius" Value="10" /></ControlTheme>
+
+    <!-- The main step on a screen that moves nothing, such as saving a layout -->
+    <ControlTheme x:Key="Strong" TargetType="Button">
+      <Setter Property="Background" Value="{DynamicResource Ink}" /><Setter Property="Foreground" Value="{DynamicResource Solid}" /><Setter Property="Height" Value="50" /><Setter Property="FontSize" Value="16" /><Setter Property="FontWeight" Value="Medium" /><Setter Property="Cursor" Value="Hand" /><Setter Property="FocusAdorner" Value="{StaticResource Focus}" /><Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="Template"><ControlTemplate><Border Background="{TemplateBinding Background}" CornerRadius="15" Padding="{TemplateBinding Padding}"><ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border></ControlTemplate></Setter>
+      <Style Selector="^:pointerover"><Setter Property="Opacity" Value=".88" /></Style><Style Selector="^:disabled"><Setter Property="Opacity" Value=".35" /></Style>
+    </ControlTheme>
+
+    <!-- Orange: only for the button that moves icons -->
+    <ControlTheme x:Key="HotButton" TargetType="Button">
+      <Setter Property="Background" Value="{DynamicResource Hot}" /><Setter Property="Foreground" Value="{DynamicResource HotInk}" /><Setter Property="Height" Value="54" /><Setter Property="FontSize" Value="18" /><Setter Property="FontFamily" Value="{DynamicResource FontHead}" /><Setter Property="FontWeight" Value="{DynamicResource WeightHead}" /><Setter Property="Cursor" Value="Hand" /><Setter Property="FocusAdorner" Value="{StaticResource Focus}" /><Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="Template"><ControlTemplate><Border Background="{TemplateBinding Background}" CornerRadius="15"><ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border></ControlTemplate></Setter>
+      <Style Selector="^:pointerover"><Setter Property="Background" Value="{DynamicResource HotHover}" /></Style><Style Selector="^:pressed"><Setter Property="Opacity" Value=".85" /></Style><Style Selector="^:disabled"><Setter Property="Opacity" Value=".5" /></Style>
+    </ControlTheme>
+
+    <!-- A layout on the first screen: the picture is the button -->
+    <ControlTheme x:Key="Layout" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand" /><Setter Property="FocusAdorner" Value="{x:Null}" /><Setter Property="Foreground" Value="{DynamicResource Ink}" />
+      <Setter Property="Template"><ControlTemplate><ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}" Background="Transparent" /></ControlTemplate></Setter>
+    </ControlTheme>
+
+    <!-- A bare symbol, drawn from the path in Tag -->
+    <ControlTheme x:Key="Caption" TargetType="Button">
+      <Setter Property="Width" Value="28" /><Setter Property="Height" Value="28" /><Setter Property="Foreground" Value="{DynamicResource Ink}" /><Setter Property="FocusAdorner" Value="{StaticResource Focus}" />
+      <Setter Property="Template"><ControlTemplate><Border x:Name="B" Background="Transparent" CornerRadius="10"><Path Data="{TemplateBinding Tag}" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.2" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border></ControlTemplate></Setter>
+      <Style Selector="^:pointerover /template/ Border#B"><Setter Property="Background" Value="{DynamicResource Fill}" /></Style><Style Selector="^:disabled"><Setter Property="Opacity" Value=".3" /></Style>
+    </ControlTheme>
+
+    <!-- Small choices: groups, areas, ways to fill -->
+    <ControlTheme x:Key="Chip" TargetType="ToggleButton">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}" /><Setter Property="Background" Value="{DynamicResource Fill}" /><Setter Property="FontSize" Value="13" /><Setter Property="Margin" Value="0,0,6,6" /><Setter Property="Cursor" Value="Hand" /><Setter Property="FocusAdorner" Value="{StaticResource Focus}" />
+      <Setter Property="Template"><ControlTemplate><Border Background="{TemplateBinding Background}" CornerRadius="10" Padding="11,0" Height="30"><ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border></ControlTemplate></Setter>
+      <Style Selector="^:pointerover"><Setter Property="Background" Value="{DynamicResource FillHover}" /></Style>
+      <Style Selector="^:checked"><Setter Property="Background" Value="{DynamicResource Ink}" /><Setter Property="Foreground" Value="{DynamicResource Solid}" /></Style>
+    </ControlTheme>
+
+    <ControlTheme x:Key="Segment" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}" /><Setter Property="Background" Value="Transparent" /><Setter Property="FontSize" Value="13.5" /><Setter Property="Cursor" Value="Hand" /><Setter Property="FocusAdorner" Value="{StaticResource Focus}" />
+      <Setter Property="Template"><ControlTemplate><Border Background="{TemplateBinding Background}" CornerRadius="10" Padding="14,0" Height="30"><ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}" VerticalAlignment="Center" /></Border></ControlTemplate></Setter>
+      <Style Selector="^:checked"><Setter Property="Background" Value="{DynamicResource Solid}" /></Style>
+    </ControlTheme>
+
+    <ControlTheme x:Key="Switch" TargetType="CheckBox">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}" /><Setter Property="FontSize" Value="16" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Cursor" Value="Hand" /><Setter Property="FocusAdorner" Value="{StaticResource Focus}" /><Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="Template"><ControlTemplate>
+        <Grid Background="Transparent" ColumnDefinitions="*,Auto"><ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}" VerticalAlignment="Center" />
+          <Border x:Name="T" Grid.Column="1" Width="46" Height="27" CornerRadius="13.5" Background="{DynamicResource Track}"><Ellipse x:Name="K" Width="21" Height="21" Fill="White" HorizontalAlignment="Left" Margin="3,0" /></Border></Grid>
+      </ControlTemplate></Setter>
+      <Style Selector="^:checked /template/ Border#T"><Setter Property="Background" Value="{DynamicResource On}" /></Style><Style Selector="^:checked /template/ Ellipse#K"><Setter Property="HorizontalAlignment" Value="Right" /></Style>
+      <Style Selector="^:disabled"><Setter Property="Opacity" Value=".5" /></Style>
+    </ControlTheme>
+
+    <ControlTheme x:Key="Field" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}" /><Setter Property="CaretBrush" Value="{DynamicResource Ink}" /><Setter Property="SelectionBrush" Value="{DynamicResource On}" /><Setter Property="SelectionForegroundBrush" Value="White" /><Setter Property="Background" Value="{DynamicResource Fill}" /><Setter Property="BorderBrush" Value="{DynamicResource Rim}" /><Setter Property="Height" Value="42" /><Setter Property="MinHeight" Value="0" /><Setter Property="Padding" Value="12,0" /><Setter Property="FontSize" Value="15" /><Setter Property="MaxLength" Value="40" /><Setter Property="FocusAdorner" Value="{x:Null}" />
+      <Setter Property="Template"><ControlTemplate>
+        <Border x:Name="border" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="12">
+          <Panel Margin="{TemplateBinding Padding}" VerticalAlignment="Center">
+            <TextBlock Text="{TemplateBinding PlaceholderText}" IsVisible="{TemplateBinding Text, Converter={x:Static StringConverters.IsNullOrEmpty}}" Foreground="{DynamicResource Quiet}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" VerticalAlignment="Center" />
+            <ScrollViewer x:Name="PART_ScrollViewer" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"><TextPresenter x:Name="PART_TextPresenter" Text="{TemplateBinding Text, Mode=TwoWay}" CaretIndex="{TemplateBinding CaretIndex}" SelectionStart="{TemplateBinding SelectionStart}" SelectionEnd="{TemplateBinding SelectionEnd}" TextAlignment="{TemplateBinding TextAlignment}" CaretBrush="{TemplateBinding CaretBrush}" SelectionBrush="{TemplateBinding SelectionBrush}" SelectionForegroundBrush="{TemplateBinding SelectionForegroundBrush}" VerticalAlignment="Center" /></ScrollViewer>
+          </Panel></Border>
+      </ControlTemplate></Setter>
+      <Style Selector="^:focus"><Setter Property="BorderBrush" Value="{DynamicResource Ink}" /></Style>
+    </ControlTheme>
+  </Application.Resources>
+
+  <Application.Styles>
+    <SimpleTheme />
+    <Style Selector="TextBlock"><Setter Property="TextWrapping" Value="Wrap" /></Style>
+    <Style Selector="TextBlock.quiet"><Setter Property="Foreground" Value="{DynamicResource Quiet}" /><Setter Property="LineHeight" Value="23" /><Setter Property="FontSize" Value="14" /></Style>
+    <Style Selector="TextBlock.head"><Setter Property="Foreground" Value="{DynamicResource Ink}" /><Setter Property="FontFamily" Value="{DynamicResource FontHead}" /><Setter Property="FontWeight" Value="{DynamicResource WeightHead}" /></Style>
+
+    <!-- A quiet scroll bar that fits both themes -->
+    <Style Selector="ScrollBar:vertical"><Setter Property="Width" Value="8" /><Setter Property="MinWidth" Value="8" /><Setter Property="Background" Value="Transparent" />
+      <Setter Property="Template"><ControlTemplate><Track x:Name="PART_Track" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value, Mode=TwoWay}" ViewportSize="{TemplateBinding ViewportSize}" Orientation="Vertical" IsDirectionReversed="True">
+        <Track.DecreaseButton><RepeatButton x:Name="PART_PageUpButton" Opacity="0" Focusable="False" /></Track.DecreaseButton><Track.IncreaseButton><RepeatButton x:Name="PART_PageDownButton" Opacity="0" Focusable="False" /></Track.IncreaseButton>
+        <Thumb MinHeight="30"><Thumb.Template><ControlTemplate><Border Background="{DynamicResource Track}" CornerRadius="4" /></ControlTemplate></Thumb.Template></Thumb></Track></ControlTemplate></Setter></Style>
+
+    <Style Selector="ToolTip"><Setter Property="MaxWidth" Value="420" /><Setter Property="Template"><ControlTemplate><Border Background="{DynamicResource Solid}" CornerRadius="10" Padding="12,8" BorderBrush="{DynamicResource Rim}" BorderThickness="1"><ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}" Foreground="{DynamicResource Ink}" FontFamily="{DynamicResource FontBody}" FontSize="13.5" /></Border></ControlTemplate></Setter></Style>
+
+    <Style Selector="ContextMenu"><Setter Property="FontFamily" Value="{DynamicResource FontBody}" /><Setter Property="FontSize" Value="13.5" /><Setter Property="Foreground" Value="{DynamicResource Ink}" /><Setter Property="Background" Value="Transparent" /><Setter Property="WindowManagerAddShadowHint" Value="False" />
+      <Setter Property="Template"><ControlTemplate><Border Background="{DynamicResource Solid}" CornerRadius="12" Padding="6" BorderBrush="{DynamicResource Rim}" BorderThickness="1"><ScrollViewer><ItemsPresenter x:Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" KeyboardNavigation.TabNavigation="Continue" /></ScrollViewer></Border></ControlTemplate></Setter></Style>
+    <Style Selector="ContextMenu MenuItem"><Setter Property="Foreground" Value="{DynamicResource Ink}" /><Setter Property="FocusAdorner" Value="{x:Null}" />
+      <Setter Property="Template"><ControlTemplate><Border x:Name="B" Background="Transparent" CornerRadius="8" Padding="10,6"><Grid ColumnDefinitions="20,*"><ContentPresenter Content="{TemplateBinding Icon}" HorizontalAlignment="Left" VerticalAlignment="Center" /><ContentPresenter x:Name="PART_HeaderPresenter" Grid.Column="1" Content="{TemplateBinding Header}" /><Popup x:Name="PART_Popup" /></Grid></Border></ControlTemplate></Setter></Style>
+    <Style Selector="ContextMenu MenuItem:selected /template/ Border#B"><Setter Property="Background" Value="{DynamicResource Track}" /></Style>
+    <Style Selector="ContextMenu Separator"><Setter Property="Template"><ControlTemplate><Border Background="{DynamicResource Rim}" Height="1" Margin="10,5" /></ControlTemplate></Setter></Style>
+  </Application.Styles>
+</Application>

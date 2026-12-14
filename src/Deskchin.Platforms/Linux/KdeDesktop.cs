@@ -23,6 +23,8 @@ public sealed partial class KdeDesktop : IDesktop, IIconSlot
     static string ConfigFile(string name) => Path.Combine(Environment.GetEnvironmentVariable("XDG_CONFIG_HOME") is { Length: > 0 } c ? c : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config"), name);
     static string Theme() => KeyFile.Open(ConfigFile("kdeglobals"))?.Get("Icons", "Theme") ?? KeyFile.Open(ConfigFile("kdedefaults/kdeglobals"))?.Get("Icons", "Theme") ?? "breeze";
 
+    internal static bool NoAnimations => KeyFile.Open(ConfigFile("kdeglobals"))?.Get("KDE", "AnimationDurationFactor") == "0";
+
     // ---- talking to Plasma ----
 
     [GeneratedRegex("@@(.*?)@@", RegexOptions.Singleline)] private static partial Regex Marked();
@@ -87,7 +89,8 @@ public sealed partial class KdeDesktop : IDesktop, IIconSlot
     }
     /// <summary>"desktop:/My%25.txt" to "My%.txt". Newer versions write file:///home/.../Desktop/ instead.</summary>
     static string NameOf(string url) => Uri.UnescapeDataString(url[(url.LastIndexOf('/') + 1)..]);
-    static string UrlOf(string name) => "desktop:/" + name.Replace("%", "%25").Replace("#", "%23").Replace("?", "%3F");
+    /// <summary>A name spelled the way Plasma spells it. An icon listed in any other way is treated as new and lands in the first free cell.</summary>
+    internal static string UrlOf(string name, bool old) => "desktop:/" + string.Concat(name.Select(c => "%#?<>\"{}|^\\`".Contains(c) || !old && (c is '[' or ']') ? $"%{(int)c:X2}" : c.ToString()));
 
     // ---- the grid ----
 
@@ -113,7 +116,8 @@ public sealed partial class KdeDesktop : IDesktop, IIconSlot
     static Dictionary<string, List<string>> Saved(View d)
     {
         if (!d.Positions.TrimStart().StartsWith('{')) return [];
-        try { return JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(d.Positions)!.Where(p => p.Value.ValueKind == JsonValueKind.Array).ToDictionary(p => p.Key, p => p.Value.EnumerateArray().Select(e => e.ToString()).ToList()); }
+        // Plasma 5 writes "\," where JSON has a comma. A backslash in a name is written as %5C, so this cannot hit one.
+        try { return JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(d.Positions.Replace(@"\,", ","))!.Where(p => p.Value.ValueKind == JsonValueKind.Array).ToDictionary(p => p.Key, p => p.Value.EnumerateArray().Select(e => e.ToString()).ToList()); }
         catch (JsonException) { return []; }
     }
 
@@ -131,10 +135,10 @@ public sealed partial class KdeDesktop : IDesktop, IIconSlot
     static (int Line, int At) Line(View d, Grid g, int column, int row) { if (d.Alignment == 1) column = g.Columns - 1 - column; return d.Rows ? (row, column) : (column, row); }
 
     /// <summary>The whole positions setting with this screen size's part replaced.</summary>
-    internal static string Compose(View d, Grid g, IEnumerable<(string Name, int Column, int Row)> cells)
+    internal static string Compose(View d, Grid g, bool old, IEnumerable<(string Name, int Column, int Row)> cells)
     {
         var all = Saved(d); var list = new List<string> { (d.Rows ? g.Rows : g.Columns).ToString(), (d.Rows ? g.Columns : g.Rows).ToString() };
-        foreach (var (name, column, row) in cells) { var (line, at) = Line(d, g, column, row); list.Add(UrlOf(name)); list.Add(line.ToString()); list.Add(at.ToString()); }
+        foreach (var (name, column, row) in cells) { var (line, at) = Line(d, g, column, row); list.Add(UrlOf(name, old)); list.Add(line.ToString()); list.Add(at.ToString()); }
         all[d.Key] = list; return JsonSerializer.Serialize(all, Write1);
     }
 
@@ -177,7 +181,7 @@ public sealed partial class KdeDesktop : IDesktop, IIconSlot
 
     static Dictionary<string, Seat> Place(Plasma p, View d, Screen screen, List<KeyValuePair<string, Spot>> wanted)
     {
-        var seats = Cells.Settle(wanted, [screen], _ => 0); var write = $"d.writeConfig('positions', {Js(Compose(d, screen.Grid, seats.Select(s => (Path.GetFileName(s.Key), s.Value.Column, s.Value.Row))))}); d.writeConfig('lastResolution', '{d.Key}');";
+        var seats = Cells.Settle(wanted, [screen], _ => 0); var write = $"d.writeConfig('positions', {Js(Compose(d, screen.Grid, p.Old, seats.Select(s => (Path.GetFileName(s.Key), s.Value.Column, s.Value.Row))))}); d.writeConfig('lastResolution', '{d.Key}');";
         Write(d, write); if (p.Old) return seats;                                                                                    // Plasma 5 follows the setting by itself
         Write(d, "d.writeConfig('sortMode', 0);"); Write(d, write + " d.writeConfig('sortMode', -1);"); return seats;                 // Plasma 6 reads it when its own sorting goes off
     }
@@ -217,5 +221,10 @@ public sealed partial class KdeDesktop : IDesktop, IIconSlot
     string IIconSlot.Read(string path, bool keep) => KeyFile.Open(path)?.Get(Entry, "Icon") ?? "";
     string IIconSlot.Set(string path, string png) { Put(path, png); return png; }
     void IIconSlot.Write(string path, string was) => Put(path, was.Length == 0 ? null : was);
-    static void Put(string path, string? icon) => File.WriteAllText(path, KeyFile.With(File.ReadAllText(path), Entry, "Icon", icon));
+    /// <summary>Plasma 6 only notices a launcher that is replaced, not one that is written over.</summary>
+    static void Put(string path, string? icon)
+    {
+        var fresh = Path.Combine(Path.GetDirectoryName(path)!, ".deskchin-" + Path.GetFileName(path)); File.WriteAllText(fresh, KeyFile.With(File.ReadAllText(path), Entry, "Icon", icon));
+        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(fresh, File.GetUnixFileMode(path)); File.Move(fresh, path, true);
+    }
 }

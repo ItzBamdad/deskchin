@@ -14,6 +14,13 @@ public class LinuxTests
         var g = all[0].Screen("standard").Grid; Assert.Equal((14, 9), (g.Columns, g.Rows));
     }
 
+    [Fact] public void Reads_the_answer_of_a_real_desktop()
+    {
+        // Word for word from Ubuntu 26.04.
+        const string real = "((true, signature 'av', [<[<{'x': 0.0, 'y': 0.0, 'width': 1920.0, 'height': 1080.0, 'scaleFactor': 1.0, 'marginTop': 32.0, 'marginBottom': 0.0, 'marginLeft': 66.0, 'marginRight': 0.0, 'monitorIndex': 0.0, 'primaryMonitor': 0.0}>, <{'x': 1920.0, 'y': 0.0, 'width': 1600.0, 'height': 900.0, 'scaleFactor': 1.0, 'marginTop': 0.0, 'marginBottom': 0.0, 'marginLeft': 0.0, 'marginRight': 0.0, 'monitorIndex': 1.0, 'primaryMonitor': 0.0}>]>]),)";
+        var all = GnomeDesktop.Monitors(real); Assert.Equal(2, all.Count); Assert.Equal(new Area(66, 32, 1854, 1048), all[0].Work); Assert.Equal(new Area(1920, 0, 1600, 900), all[1].Work); Assert.Equal([true, false], all.Select(m => m.Main));
+    }
+
     [Fact] public void Saves_the_same_positions_the_extension_saves()
     {
         // Seen on a real Ubuntu desktop: 68,34 / 68,150 / 68,266 / 68,383 / 68,499 / 68,616.
@@ -40,7 +47,7 @@ public class LinuxTests
     public void Plasma_positions_survive_a_round_trip(int arrangement, int alignment)
     {
         var d = Kde(positions: """{"1280x720":["5","11","desktop:/old.txt","0","3"]}""", arrangement: arrangement, alignment: alignment); var g = KdeDesktop.Measure(Plasma("6.6.7", 18, 46, true), d).Grid;
-        var text = KdeDesktop.Compose(d, g, [("a, b.csv", 4, 2), ("گزارش 100%.txt", 16, 8)]); var back = KdeDesktop.Places(d with { Positions = text });
+        var text = KdeDesktop.Compose(d, g, false, [("a, b.csv", 4, 2), ("گزارش 100%.txt", 16, 8)]); var back = KdeDesktop.Places(d with { Positions = text });
         Assert.Equal(arrangement == 0 ? 17 : 9, back.Line); Assert.Equal(["a, b.csv", "گزارش 100%.txt"], back.Cells.Keys.Order(StringComparer.Ordinal)); Assert.Contains("\"1280x720\":[\"5\",\"11\",\"desktop:/old.txt\",\"0\",\"3\"]", text);
         var column = alignment == 1 ? 12 : 4; Assert.Equal(arrangement == 0 ? (2, column) : (column, 2), back.Cells["a, b.csv"]);
     }
@@ -64,4 +71,15 @@ public class LinuxTests
 
     [Theory] [InlineData("'Yaru-dark'", "Yaru-dark")] [InlineData("\"it's\"", "it's")] [InlineData("true", "true")] [InlineData("''", "")]
     public void Unquotes_settings(string raw, string value) => Assert.Equal(value, GnomeDesktop.Unquote(raw));
+
+    // What Plasma itself saved for these names on real desktops.
+    [Theory] [InlineData("<>\"{}|^\\`[]%25&+=;:@~ $!()*.txt", "%3C%3E%22%7B%7D%7C%5E%5C%60[]%2525&+=;:@~ $!()*.txt", true)] [InlineData("<>\"{}|^\\`[]%25&+=;:@~ $!()*.txt", "%3C%3E%22%7B%7D%7C%5E%5C%60%5B%5D%2525&+=;:@~ $!()*.txt", false)]
+    [InlineData("100% #2?.md", "100%25 %232%3F.md", true)] [InlineData("it's \"quoted\".txt", "it's %22quoted%22.txt", false)] [InlineData("گزارش.txt", "گزارش.txt", false)]
+    public void Spells_names_like_plasma(string name, string saved, bool old) => Assert.Equal("desktop:/" + saved, KdeDesktop.UrlOf(name, old));
+
+    [Fact] public void Reads_the_odd_commas_of_plasma_5()
+    {
+        var cells = KdeDesktop.Places(Kde(positions: """{"1920x1080":["8"\,"16"\,"desktop:/Work"\,"0"\,"15"\,"desktop:/back%5Cslash.txt"\,"2"\,"4"\,"desktop:/a\, b.csv"\,"2"\,"6"]}"""));
+        Assert.Equal(16, cells.Line); Assert.Equal((0, 15), cells.Cells["Work"]); Assert.Equal((2, 4), cells.Cells["back\\slash.txt"]); Assert.Equal((2, 6), cells.Cells["a, b.csv"]);
+    }
 }

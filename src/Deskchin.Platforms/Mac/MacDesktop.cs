@@ -145,19 +145,25 @@ public sealed partial class MacDesktop : IDesktop, IIconSlot
 
     static void Arrange(int arrangement) => Apple(Finder + "set arrangement of icon view options of window of desktop to " + Arrangements[arrangement] + End);
 
-    /// <summary>Stacks can only be switched through Finder's settings, which it reads when it starts. macOS starts it again by itself.</summary>
-    static void Stack(int stack)
+    /// <summary>
+    /// Finder answers that its sorting or Stacks are off as soon as a script says so, but the screen only follows once
+    /// Finder starts again. It is asked to quit, never forced: it saves the place of every icon then, and it may be copying files.
+    /// </summary>
+    static void StartAgain(int? stack)
     {
-        Command.Run("defaults", ["write", "com.apple.finder", "DesktopViewSettings", "-dict-add", "GroupBy", Stacks[stack]]); Command.Run("killall", ["Finder"]);
-        for (var i = 0; i < 40; i++) { Thread.Sleep(500); try { Apple(Finder + "count of items of desktop" + End); Thread.Sleep(800); return; } catch (DesktopException e) when (e.Why is Trouble.NotShown or Trouble.Unknown) { } }
+        Command.Run("osascript", ["-e", "ignoring application responses", "-e", "tell application \"Finder\" to quit", "-e", "end ignoring"]);
+        for (var i = 0; Command.Run("pgrep", ["-x", "Finder"]).Ok; i++) { if (i == 40) throw new DesktopException(Trouble.Busy); Thread.Sleep(250); }
+        if (stack is { } s) Command.Run("defaults", ["write", "com.apple.finder", "DesktopViewSettings", "-dict-add", "GroupBy", Stacks[s]]);
+        Command.Run("open", ["-g", "-a", "Finder"]);
+        for (var i = 0; i < 40; i++) { Thread.Sleep(500); try { Apple(Finder + "count of items of desktop" + End); Thread.Sleep(1500); return; } catch (DesktopException e) when (e.Why is Trouble.NotShown or Trouble.Unknown) { } }
     }
 
     public IReadOnlyList<string> Move(IReadOnlyDictionary<string, Spot> spots, bool? snap)
     {
         if (spots.Count == 0) return [];
         var state = Read(); int arrangement = (int)(state.Flags >> 8 & 0xff), stack = (int)(state.Flags >> 16 & 0xff); var half = state.IconSize / 2;
-        if (stack > 0) Stack(0);
         var wanted = snap switch { true => 1, false => 0, _ => arrangement > 1 ? 0 : arrangement }; if (wanted != arrangement || stack > 0) Arrange(wanted);
+        if (arrangement > 1 || stack > 0) try { StartAgain(stack > 0 ? 0 : null); } catch (DesktopException) { Arrange(arrangement); throw; }
         var moves = _items.DistinctBy(i => i.Path).Where(i => spots.ContainsKey(i.Path)).Select(i => (i, new Spot(spots[i.Path].X + half, spots[i.Path].Y + half))).ToList(); if (moves.Count > 0) Apple(MoveScript(moves));
         var grid = state.Screens[state.MainScreen].Grid; return Misplaced(moves, spots, wanted == 1 ? Math.Min(grid.CellWidth, grid.CellHeight) / 2 : 3);
     }
@@ -176,12 +182,14 @@ public sealed partial class MacDesktop : IDesktop, IIconSlot
     public IReadOnlyList<string> Restore(Snapshot snapshot)
     {
         int arrangement = Math.Min((int)(snapshot.ViewFlags >> 8 & 0xff), Arrangements.Length - 1), stack = Math.Min((int)(snapshot.ViewFlags >> 16 & 0xff), Stacks.Length - 1);
-        var lost = Move(snapshot.Spots, false); if (arrangement > 0) Arrange(arrangement); if (stack > 0) Stack(stack); return lost;
+        var lost = Move(snapshot.Spots, false); if (arrangement > 0) Arrange(arrangement); if (arrangement > 1 || stack > 0) StartAgain(stack > 0 ? stack : null); return lost;
     }
 
     // ---- pictures ----
 
-    string ArtFile(string path) => Path.Combine(_cache, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(path + "|" + Stamp(path))))[..20].ToLowerInvariant() + ".png");
+    string ArtFile(string path) => Path.Combine(_cache, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(path + "|" + Stamp(path) + Dress(path))))[..20].ToLowerInvariant() + ".png");
+    /// <summary>Tells one custom icon from another. Giving a file an icon does not change its date.</summary>
+    static string Dress(string path) => OperatingSystem.IsMacOS() && Attribute(path, Info) is { Length: >= 10 } i && (i[8] & 4) != 0 && Attribute(path, Fork) is { } fork ? "|" + Convert.ToHexString(SHA256.HashData(fork)) : "";
     static long Stamp(string path) { try { return Directory.Exists(path) ? Directory.GetLastWriteTimeUtc(path).Ticks : File.GetLastWriteTimeUtc(path).Ticks; } catch (IOException) { return 0; } }
 
     /// <summary>Saves the icon of every new item in one go, and finds out what the aliases point at. Starting a script for each icon would take seconds.</summary>

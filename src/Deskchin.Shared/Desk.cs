@@ -24,16 +24,24 @@ public sealed class Desk(Settings settings, IDesktop desktop)
     public bool HasLook => _changer.Any;
     public bool LookIsStale => _changer.Any && settings.DrawnOver != _stamp;
 
-    public void Refresh()
+    public void Refresh() => Read()();
+
+    /// <summary>
+    /// The slow half of a refresh, which may run on any thread. The action it returns puts the result in place and says
+    /// whether anything is different. Run that where the rest of the app uses this object.
+    /// </summary>
+    public Func<bool> Read()
     {
-        State = desktop.Read(); Sort();
-        var walls = State.Screens.Select(desktop.Wallpaper).ToList(); var stamp = string.Join(" + ", walls.Select(w => w.Stamp)) + " @ " + State.IconSize;
-        if (stamp != _stamp || _backdrops.Count == 0)
+        var state = desktop.Read(); var walls = state.Screens.Select(desktop.Wallpaper).ToList(); var stamp = string.Join(" + ", walls.Select(w => w.Stamp)) + " @ " + state.IconSize;
+        var backdrops = stamp != _stamp || _backdrops.Count == 0 ? walls.Select(w => new Backdrop(w.Picture, state.IconSize)).ToList() : null; var glow = backdrops is null ? null : walls[state.MainScreen].Picture.Resize(32, 18);
+        var known = _art; var art = new Dictionary<string, (Picture, Symbol)>();
+        foreach (var i in state.Icons) if (!known.ContainsKey(i.Id) && _changer.Original(i.Path) is { } p) art[i.Id] = (_changer.IsChanged(i.Path) ? p : desktop.Artwork(i.Path, state.IconSize) ?? p, Symbol.From(p));
+        return () =>
         {
-            _stamp = stamp; _backdrops = walls.Select(w => new Backdrop(w.Picture, State.IconSize)).ToList(); Walls = walls.Select(w => w.Picture).ToList(); WallGlow = Walls[State.MainScreen].Resize(32, 18);
-        }
-        foreach (var i in State.Icons)
-            if (!_art.ContainsKey(i.Id) && _changer.Original(i.Path) is { } p) _art[i.Id] = (_changer.IsChanged(i.Path) ? p : desktop.Artwork(i.Path, State.IconSize) ?? p, Symbol.From(p));
+            var old = State; State = state; Sort(); foreach (var (id, a) in art) _art[id] = a;
+            if (backdrops is not null) { _stamp = stamp; _backdrops = backdrops; Walls = walls.Select(w => w.Picture).ToList(); WallGlow = glow!; }
+            return old is null || backdrops is not null || !old.Icons.SequenceEqual(State.Icons) || !old.Screens.SequenceEqual(State.Screens) || old.Flags != State.Flags;
+        };
     }
 
     /// <summary>Applies the user's pins and groups to what was read.</summary>

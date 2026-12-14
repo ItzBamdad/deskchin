@@ -52,7 +52,7 @@ public sealed partial class GnomeDesktop : IDesktop, IIconSlot
         }
     }
 
-    [GeneratedRegex(@"'(\w+)': <(-?[\d.]+(?:e[+-]?\d+)?)>")] private static partial Regex Pair();
+    [GeneratedRegex(@"'(\w+)': <?(-?[\d.]+(?:e[+-]?\d+)?)")] private static partial Regex Pair();
 
     /// <summary>Reads the monitors from what the extension tells its own desktop program.</summary>
     internal static List<Monitor> Monitors(string answer)

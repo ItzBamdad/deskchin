@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: 8.0.x }
       - run: dotnet test tests/Deskchin.Platforms.Tests -v q
-      - run: dotnet publish tests/Deskchin.LiveCheck -c Release -o live -v q
+      - run: dotnet publish tests/Deskchin.LiveCheck -c Release -o live -v q && dotnet publish src/Deskchin.Ui -c Release -o ui -v q
       - run: set -o pipefail; bash tests/live/mac.sh "$PWD/live/Deskchin.LiveCheck" out 2>&1 | tee log.txt
       - if: always()
         run: mv log.txt out/ || true
@@ -33,7 +33,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: 8.0.x }
       - run: dotnet test tests/Deskchin.Platforms.Tests -v q
-      - run: dotnet publish tests/Deskchin.LiveCheck -c Release -o live -v q
+      - run: dotnet publish tests/Deskchin.LiveCheck -c Release -o live -v q && dotnet publish src/Deskchin.Ui -c Release -o ui -v q
       - if: matrix.desktop == 'gnome'
         run: |
           sudo apt-get update -q; for p in gnome-shell nautilus gvfs gvfs-daemons dbus-x11 libglib2.0-bin yaru-theme-icon xwayland gir1.2-gtk-4.0 gnome-shell-extension-desktop-icons-ng gnome-shell-extension-ubuntu-dock ubuntu-wallpapers; do sudo apt-get install -yq $p > /dev/null 2>&1 || echo "no $p"; done
@@ -41,7 +41,7 @@ jobs:
       - if: matrix.desktop == 'kde'
         run: |
           sudo apt-get update -q; sudo apt-get install -yq --no-install-recommends plasma-desktop plasma-workspace breeze-icon-theme xvfb imagemagick dbus-x11 libglib2.0-bin fonts-noto-core > /dev/null || true
-          for p in plasma-workspace-wallpapers kactivitymanagerd kglobalacceld libkf5globalaccel-bin libxcb-cursor0 xdg-desktop-portal-kde qt6-wayland kio kio6 kded6 kwin-x11 dolphin; do sudo apt-get install -yq --no-install-recommends $p > /dev/null 2>&1 || echo "no $p"; done
+          for p in plasma-workspace-wallpapers kactivitymanagerd kglobalacceld libkf5globalaccel-bin libxcb-cursor0 xdg-desktop-portal-kde qt6-wayland kio kio6 kded6 kwin-x11 dolphin xdotool; do sudo apt-get install -yq --no-install-recommends $p > /dev/null 2>&1 || echo "no $p"; done
           export XDG_CURRENT_DESKTOP=KDE KDE_FULL_SESSION=true KDE_SESSION_VERSION=6 XDG_SESSION_TYPE=x11 QT_QPA_PLATFORM=xcb XDG_RUNTIME_DIR=$(mktemp -d); chmod 700 $XDG_RUNTIME_DIR
           set -o pipefail; timeout 400 xvfb-run -s '-screen 0 1920x1080x24' dbus-run-session -- bash tests/live/kde.sh "$PWD/live/Deskchin.LiveCheck" out 2>&1 | grep -v dbus-daemon | tee log.txt
       - if: always()

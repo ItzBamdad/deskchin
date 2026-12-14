@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The interface for macOS and Linux. Windows has its own in Deskchin.App. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>Deskchin</AssemblyName>
+    <RootNamespace>Deskchin.Ui</RootNamespace>
+    <AssemblyTitle>Deskchin</AssemblyTitle>
+    <Description>Arranges your desktop icons in the layout you pick.</Description>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Avalonia 12's code generator needs a newer compiler than the .NET 8 SDK has, so MainWindow.Names.cs does its job. -->
+    <AvaloniaNameGeneratorIsEnabled>false</AvaloniaNameGeneratorIsEnabled>
+    <NoWarn>$(NoWarn);CS9057</NoWarn>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Themes.Simple" Version="12.2.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Deskchin.Platforms\Deskchin.Platforms.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Deskchin.Ui.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="..\..\assets\fonts\SpaceGrotesk-SemiBold.ttf;..\..\assets\fonts\Inter-*.ttf;..\..\assets\fonts\Vazirmatn-Variable.ttf" Link="Fonts\%(Filename)%(Extension)" />
+    <!-- Anjoman Max is a commercial font, so it is not in this repository. Without it the Persian interface uses Vazirmatn. -->
+    <AvaloniaResource Include="..\..\brand\fonts\app\AnjomanMax-*.ttf" Link="Fonts\%(Filename)%(Extension)" />
+    <AvaloniaResource Include="..\..\brand\icons\deskchin-*-512.png;..\..\brand\src\wordmark-*.paths" Link="Brand\%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>
