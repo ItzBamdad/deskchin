@@ -59,7 +59,7 @@ public static class DesktopView
     static Point Cell(IFolderView2 view, IntPtr window)
     {
         Native.Check(view.GetSpacing(out var told)); int now = Native.GetDpiForSystem(), then = Native.GetDpiForWindow(window);
-        return then <= 0 || then == now ? told : new() { X = (int)Math.Round((double)told.X * now / then), Y = (int)Math.Round((double)told.Y * now / then) };
+        int Today(int n) => (int)Math.Round((double)n * now / then, MidpointRounding.AwayFromZero); return then <= 0 || then == now ? told : new() { X = Today(told.X), Y = Today(told.Y) };
     }
 
     /// <summary>The display scaling Explorer started with. Its icon sizes stay tied to that one until you sign in again. Null when Explorer does not say.</summary>
@@ -92,9 +92,10 @@ public static class DesktopView
             var best = here.GroupBy(i => (Mod(i.X - left, cw), Mod(i.Y - top, ch))).OrderByDescending(g => g.Count()).FirstOrDefault();
             return best is not null && best.Count() * 2 > here.Count ? best.Key : null;
         }
-        var main = all.FirstOrDefault(m => (m.Info.Flags & 1) != 0, all[0]); var usual = Indent(main) ?? all.Select(Indent).FirstOrDefault(i => i is not null) ?? (Math.Max(0, (cw - iconSize) / 2), 2);
-        // Windows may report the size before display scaling. The indent shows the real one.
-        var scaled = iconSize * dpi / 96; if (Math.Abs(cw - 2 * usual.X - scaled) < Math.Abs(cw - 2 * usual.X - iconSize)) iconSize = scaled;
+        var main = all.FirstOrDefault(m => (m.Info.Flags & 1) != 0, all[0]); var seen = Indent(main) ?? all.Select(Indent).FirstOrDefault(i => i is not null);
+        // Windows may report the size before display scaling. The indent shows the real one, and without one that is what Windows usually does.
+        var scaled = iconSize * dpi / 96; if (seen is not { } s || Math.Abs(cw - 2 * s.X - scaled) < Math.Abs(cw - 2 * s.X - iconSize)) iconSize = scaled;
+        var usual = seen ?? (Math.Max(0, (cw - iconSize) / 2), 2);
         return (all.Select(m =>
         {
             var (x, y) = icons.Count(i => m.Bounds.Contains(i.X, i.Y)) > 2 ? Indent(m) ?? usual : usual; var w = m.Info.Work;      // one or two icons say too little
