@@ -1,111 +1,92 @@
-"""Every picture for social media -> brand/social. Each one is a single scene drawn in both themes:
-graphite with English on the left, glass with Persian on the right, cut along the 14 degree lean of the orange tile.
+"""Every picture for social media -> brand/social. All black: smoked glass tiles, and the only light is the orange one.
+English on the left, Persian on the right, always side by side.
 python brand/src/social.py [part of a name]   Needs Pillow, Chrome and Anjoman Max in brand/fonts."""
 import sys
-from math import tan, radians, cos, sin, pi
+from math import cos, sin, pi
 from build import *
-O=B/"social"; LEAN=tan(radians(14)); INK="#1B2440"
-CSS=FONTS+TILES+'''
-.s{position:absolute;inset:0}.s.sky{overflow:hidden}.x{position:absolute;z-index:9;color:#fff}.x svg{display:block}
-.en{font-family:Int;font-weight:500;letter-spacing:-.016em;line-height:1.4;text-align:left}.fa{font-family:AMax;direction:rtl;text-align:right;line-height:1.6;font-variation-settings:'wght' 620,'DOTS' 1}
-h1.en{font-family:SG;font-weight:600;letter-spacing:-.035em;line-height:1.08}h1.fa{line-height:1.32;font-variation-settings:'wght' 850,'DOTS' 1}
-.lid{position:absolute;border-style:solid;border-radius:5%/8%}.glass .lid{border-color:rgba(255,255,255,.8);background:rgba(255,255,255,.14)}.graphite .lid{border-color:rgba(255,255,255,.34);background:rgba(0,0,0,.2)}
-.glass .t.ghost,.graphite .t.ghost{background:none;box-shadow:none;backdrop-filter:none;border:3px dashed rgba(255,255,255,.75)}.glass .t.ghost{border-color:rgba(29,63,158,.62)}.graphite .t.ghost{border-color:rgba(255,255,255,.42)}
-.area{position:absolute;border:3px solid rgba(255,255,255,.7);background:rgba(255,255,255,.12)}.graphite .area{border-color:rgba(255,255,255,.4);background:rgba(255,255,255,.05)}'''
-def wm(l,h,ink="#fff",hot=None):
-    b,w,H=wordmark(l,ink,hot or ("#FF8A45" if l=="en" else "#FFC08F")); return f'<svg style="width:{w*h/H:.0f}px;height:{h:.0f}px" viewBox="0 0 {w} {H}">{b}</svg>'
+O=B/"social"
+CSS=FONTS+'''body{position:relative;overflow:hidden;background:#08090B;color:#F2F3F5}
+.bg{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% -10%,#24262C 0%,#131418 42%,#08090B 100%)}
+.t{position:absolute;border-radius:29%;background:linear-gradient(155deg,rgba(255,255,255,.24),rgba(255,255,255,.07) 64%);backdrop-filter:blur(12px);box-shadow:inset 0 1.5px .5px rgba(255,255,255,.34),inset 1px 0 .5px rgba(255,255,255,.12),inset 0 -1px .5px rgba(255,255,255,.07),0 10px 24px rgba(0,0,0,.5)}
+.t.solid{background:linear-gradient(155deg,#8B909C,#565A65)}
+.t.ghost{background:none;box-shadow:none;backdrop-filter:none;border:2.5px dashed rgba(255,255,255,.3)}
+.t.hot{background:linear-gradient(170deg,#FFA064,#FF5A12);backdrop-filter:none;box-shadow:inset 0 2px 1px rgba(255,255,255,.55),0 12px 30px rgba(0,0,0,.5);z-index:3}
+.glow{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(255,122,51,.46) 0%,rgba(255,106,31,.17) 32%,rgba(255,106,31,.06) 58%,transparent 72%)}
+.x{position:absolute;z-index:5}.x svg{display:block}.r{right:0;display:flex;flex-direction:column;align-items:flex-end}
+.en{font-family:Int;font-weight:500;letter-spacing:-.016em;line-height:1.42;text-align:left}.fa{font-family:AMax;direction:rtl;text-align:right;line-height:1.65;font-variation-settings:'wght' 560,'DOTS' 1}p{color:#A3A8B3}
+h1.en{font-family:SG;font-weight:600;letter-spacing:-.035em;line-height:1.1}h1.fa{line-height:1.36;font-variation-settings:'wght' 850,'DOTS' 1}
+.lid{position:absolute;border:9px solid rgba(255,255,255,.2);border-radius:28px;background:rgba(255,255,255,.025)}.foot{position:absolute;height:10px;border-radius:9px;background:rgba(255,255,255,.2)}
+.area{position:absolute;border:2.5px solid rgba(255,255,255,.24);background:rgba(255,255,255,.03);color:#F2F3F5}'''
+def wm(l,h): b,w,H=wordmark(l,"#F2F3F5","#FF7A33"); return f'<svg style="width:{w*h/H:.0f}px;height:{h:.0f}px" viewBox="0 0 {w} {H}">{b}</svg>'
 def tile(x,y,s,a=0,k=""): return f'<i class="t {k}" style="left:{x-s/2:.1f}px;top:{y-s/2:.1f}px;width:{s:.1f}px;height:{s:.1f}px;transform:rotate({a}deg)"></i>'
-def cells(rows,cx,cy,s,g,lift=.3):
+def cells(rows,cx,cy,s,g,lift=.3,k=""):
     """Draws a text picture: # tile, o empty place, . nothing, * the orange tile, hovering over its place."""
     p=s+g; out=[]; w,h=max(map(len,rows)),len(rows)
     for r,line in enumerate(rows):
-        for c,k in enumerate(line):
+        for c,ch in enumerate(line):
             x,y=cx+(c-(w-1)/2)*p,cy+(r-(h-1)/2)*p
-            if k=="#": out.append((x,y,s))
-            elif k=="o": out.append((x,y,s,0,"ghost"))
-            elif k=="*": out.append((x+s*lift/3,y-s*lift,s,14,"hot"))
+            if ch=="#": out.append((x,y,s,0,k))
+            elif ch=="o": out.append((x,y,s,0,"ghost"))
+            elif ch=="*": out.append((x+s*lift/3,y-s*lift,s,14,"hot"))
     return out
-def scene(name,w,h,tiles,text="",orb=None,at=.5,under="",css="",scale=1):
+def scene(name,w,h,tiles,text="",under="",light=2.5):
     if len(sys.argv)>1 and sys.argv[1] not in name: return
-    cx=w*at; a,b=cx+h/2*LEAN,cx-h/2*LEAN; ox,oy,r=orb or (cx,h*.52,h*.27); still="".join(tile(*t) for t in tiles if t[-1]!="hot"); hot="".join(tile(*t) for t in tiles if t[-1]=="hot"); e=max(2,min(w,h)/420)
-    def side(theme,clip): return f'<div class="s sky {theme}" style="clip-path:polygon({clip})"><b class="orb" style="width:{2*r:.0f}px;height:{2*r:.0f}px;left:{ox-r:.0f}px;top:{oy-r:.0f}px"></b>{under}{still}</div>'
-    line=f'''<svg class="s" style="z-index:4" width="{w}" height="{h}"><defs><linearGradient id="l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".5" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity=".95"/></linearGradient></defs>
-<polygon points="{a},0 {a+e*7},0 {b+e*7},{h} {b},{h}" fill="#fff" opacity=".16"/><polygon points="{a-e/2},0 {a+e/2},0 {b+e/2},{h} {b-e/2},{h}" fill="url(#l)"/></svg>'''
-    html=f'<meta charset="utf-8"><style>{CSS}body{{width:{w}px;height:{h}px;position:relative;overflow:hidden}}{css}</style>'+side("graphite",f"0 0,{a:.1f}px 0,{b:.1f}px {h}px,0 {h}px")+side("glass",f"{a:.1f}px 0,{w}px 0,{w}px {h}px,{b:.1f}px {h}px")+line+f'<div class="s sky glass" style="background:none;z-index:6;overflow:visible">{hot}</div>{text}'
-    f=O/name; f.parent.mkdir(parents=True,exist_ok=True); shot(html,f,max(w,520),max(h,620),scale); im=Image.open(f).convert("RGB"); im=im.crop((0,0,w*scale,h*scale)); im.save(f,optimize=True); print(f"{name:34}{im.width}x{im.height}  {f.stat().st_size//1024} KB")
-def names(y,m,hh,sub,gap=.34):
-    """Both names at the same height, English left, Persian right, with the taglines on one line."""
-    return (f'<div class="x" style="left:{m}px;top:{y}px"><div style="padding-top:{hh*.17:.0f}px">{wm("en",hh*.74)}</div><p class="en" style="font-size:{sub}px;margin-top:{hh*gap:.0f}px">Every icon in its place.</p></div>'
-            f'<div class="x" style="right:{m}px;top:{y}px"><div style="display:flex;justify-content:flex-end">{wm("fa",hh*1.12)}</div><p class="fa" style="font-size:{sub*1.12:.0f}px;margin-top:{hh*(gap-.22):.0f}px">هر آیکون، سر جاش.</p></div>')
-# ---- profile picture, for every network. The mark fills the picture so a round crop keeps all four tiles.
-STRONG=".graphite .t{background:rgba(206,211,222,.46)}.glass .t{background:rgba(255,255,255,.66)}.graphite .orb{opacity:.34}"     # small pictures need solid tiles
-MARK=[]
-def avatar():
-    k=.92; f=lambda x,y:(503+(x-50)*10.8*k,540+(y-50.5)*10.8*k); s=26*10.8*k
-    t=[(*f(x+13,y+13),s) for x,y in marks.REST]+[(*f(67,30),s,14,"hot")]
-    MARK[:]=t; scene("profile.png",1080,1080,t,orb=(*f(66,60),215),css=STRONG)
+    glow="".join(f'<b class="glow" style="left:{x-s*light:.0f}px;top:{y-s*light:.0f}px;width:{s*light*2:.0f}px;height:{s*light*2:.0f}px"></b>' for x,y,s,_,k in (q for q in tiles if q[-1]=="hot"))
+    html=f'<meta charset="utf-8"><style>{CSS}body{{width:{w}px;height:{h}px}}</style><div class="bg"></div>{glow}{under}{"".join(tile(*t) for t in tiles)}{text}'
+    f=O/name; f.parent.mkdir(parents=True,exist_ok=True); shot(html,f,max(w,520),max(h,620)); im=Image.open(f).convert("RGB").crop((0,0,w,h)); im.save(f,optimize=True); print(f"{name:34}{im.width}x{im.height}  {f.stat().st_size//1024} KB")
+def pair(m,en,fa,top=None,bottom=None):
+    e=f"top:{top}px" if bottom is None else f"bottom:{bottom}px"; return f'<div class="x" style="left:{m}px;{e}">{en}</div><div class="x r" style="right:{m}px;{e}">{fa}</div>'
+def names(m,hh,sub=0,**at):
+    """Both names on one baseline, taglines under them."""
+    t=lambda l,s:f'<p class="{l}" style="font-size:{sub if l=="en" else sub*1.12:.0f}px;margin-top:{hh*(.34 if l=="en" else .12):.0f}px">{s}</p>' if sub else ""
+    return pair(m,f'<div style="padding-top:{hh*.17:.0f}px">{wm("en",hh*.74)}</div>'+t("en","Every icon in its place."),wm("fa",hh*1.12)+t("fa","هر آیکون، سر جاش."),**at)
+def words(m,size,en,fa,sub,bottom):
+    return pair(m,f'<h1 class="en" style="font-size:{size}px">{en}</h1><p class="en" style="font-size:{size*.47:.0f}px;margin-top:{size*.32:.0f}px">{sub[0]}</p>',f'<h1 class="fa" style="font-size:{size*1.02:.0f}px;margin-top:{-size*.16:.0f}px">{fa}</h1><p class="fa" style="font-size:{size*.5:.0f}px;margin-top:{size*.12:.0f}px">{sub[1]}</p>',top=bottom)
+def mark_tiles(cx,cy,w,k="solid"):
+    u=w/65; f=lambda x,y:(cx+(x-50)*u,cy+(y-50.5)*u); return [(*f(x+13,y+13),26*u,0,k) for x,y in marks.REST]+[(*f(67,30),26*u,14,"hot")]
+def profile():
+    scene("profile.png",1080,1080,mark_tiles(540,540,620),light=1.7); scene("youtube/watermark.png",600,600,mark_tiles(300,300,390),light=1.7)
 def banners():
     # 2560x1440 on a TV, only the middle 2560x423 on a computer, only the middle 1546x423 on a phone
-    s,g=118,30; p=s+g; t=[]
-    for c in range(-9,10):
-        for r in range(-5,6):
-            x,y=1280+c*p,720+r*p
-            if abs(r)<=1 and abs(c)<6: continue
-            t.append((x,y,s))
-    scene("youtube/banner.png",2560,1440,t+[(1280+26,720-8,150,14,"hot")],names(622,548,112,36),orb=(1280,735,215))
-    def wide(name,w,h,s,g,y,m,hh,sub,orb=None):
-        p=s+g; n=int(w/p/2)+2; ty=h-s*.62; t=[(w/2+c*p,ty,s) for c in range(-n,n+1) if c]; 
-        scene(name,w,h,t+[(w/2+s*.10,ty-s*.42,s,14,"hot")],names(y,m,hh,sub),orb=orb or (w/2,h*.70,h*.27))
-    wide("x/header.png",1500,500,104,26,78,96,104,30)
-    wide("facebook/cover.png",1640,624,118,30,118,290,98,30)
-    wide("linkedin/personal-cover.png",1584,396,84,22,54,190,84,25)
-    scene("linkedin/page-cover.png",1512,256,[(756+c*88,128+r*88,68) for c in (-9,-8,8,9) for r in (-1,0,1)]+[(756+8,120,84,14,"hot")],names(62,262,78,24),orb=(756,128,96))
-    wide("link-preview.png",1280,640,108,27,104,84,112,32)
-def ring(n,cx,cy,r,s): return [(cx+r*sin(2*pi*i/n),cy-r*cos(2*pi*i/n),s) for i in range(1,n)]+[(cx+s*.12,cy-r-s*.36,s,14,"hot")]
-def words(w,h,en,fa,top,bottom,size,m=76,mark=34,sub=("","")):
-    """Like a playing card: English from the top left, Persian from the bottom right, the two small names in the other corners."""
-    s=f'<div class="x" style="left:{m}px;top:{top}px"><h1 class="en" style="font-size:{size}px">{en}</h1>'+(f'<p class="en" style="font-size:{size*.43:.0f}px;margin-top:{size*.34:.0f}px;opacity:.86">{sub[0]}</p>' if sub[0] else "")+'</div>'
-    s+=f'<div class="x" style="right:{m}px;bottom:{bottom}px;color:{INK}"><h1 class="fa" style="font-size:{size*1.06:.0f}px">{fa}</h1>'+(f'<p class="fa" style="font-size:{size*.47:.0f}px;margin-top:{size*.1:.0f}px">{sub[1]}</p>' if sub[1] else "")+'</div>'
-    return s+(f'<div class="x" style="right:{m}px;top:{top}px">{wm("fa",mark*1.5)}</div><div class="x" style="left:{m}px;bottom:{bottom+mark*.3:.0f}px">{wm("en",mark)}</div>' if mark else "")
+    s,g=118,30; p=s+g; t=[(1280+c*p,720+r*p,s,0,"") for c in range(-9,10) for r in range(-5,6) if not(abs(r)<=1 and abs(c)<6)]
+    scene("youtube/banner.png",2560,1440,t+[(1280,720,150,14,"hot")],names(548,112,36,top=622))
+    def wide(name,w,h,s,g,y,m,hh,sub):
+        p=s+g; n=int(w/p/2)+2; ty=h-s*.66; scene(name,w,h,[(w/2+c*p,ty,s,0,"") for c in range(-n,n+1) if c]+[(w/2+s*.1,ty-s*.42,s,14,"hot")],names(m,hh,sub,top=y))
+    wide("x/header.png",1500,500,104,26,84,96,104,30); wide("facebook/cover.png",1640,624,118,30,130,290,100,30)
+    wide("linkedin/personal-cover.png",1584,396,84,22,58,190,84,25); wide("link-preview.png",1280,640,108,27,112,84,112,32)
+    scene("linkedin/page-cover.png",1512,256,[(756+c*88,128+r*88,68,0,"") for c in (-9,-8,8,9) for r in (-1,0,1)]+[(756,126,84,14,"hot")],names(262,78,24,top=66))
+def ring(n,cx,cy,r,s): return [(cx+r*sin(2*pi*i/n),cy-r*cos(2*pi*i/n),s,0,"") for i in range(1,n)]+[(cx+s*.12,cy-r-s*.34,s,14,"hot")]
 def area(x,y,w,h,label="",l="en",r=34,dash=False):
-    t=f'<span class="{l}" style="position:absolute;{"left" if l=="en" else "right"}:20px;top:{12 if l=="en" else 6}px;font-size:{28 if l=="en" else 31}px;color:#fff">{label}</span>' if label else ""
-    return f'<b class="area" style="left:{x}px;top:{y}px;width:{w}px;height:{h}px;border-radius:{r}px;font-weight:500{";border-style:dashed" if dash else ""}">{t}</b>'
-def grid(x,y,c,r,s,g): return [(x+s/2+i*(s+g),y+s/2+j*(s+g),s) for j in range(r) for i in range(c)]
+    t=f'<span class="{l}" style="position:absolute;{"left" if l=="en" else "right"}:24px;top:{15 if l=="en" else 8}px;font-size:{29 if l=="en" else 32}px">{label}</span>' if label else ""
+    return f'<b class="area" style="left:{x}px;top:{y}px;width:{w}px;height:{h}px;border-radius:{r}px{";border-style:dashed" if dash else ""}">{t}</b>'
+def grid(x,y,c,r,s,g): return [(x+s/2+i*(s+g),y+s/2+j*(s+g),s,0,"") for j in range(r) for i in range(c)]
 HEART=[".##.##.","#######","###*###",".#####.","..###..","...#..."]; CODE=["..#...#..",".#.....#.","#...*...#",".#.....#.","..#...#.."]
-POINTER='<svg class="x" style="left:{x}px;top:{y}px;width:74px;height:74px;z-index:8;filter:drop-shadow(0 4px 8px rgba(0,0,0,.4))" viewBox="0 0 24 24"><path d="M5 3l14.5 8.2-6.6 1.5-3.2 6.2z" fill="#fff" stroke="#1B2440" stroke-width="1.1" stroke-linejoin="round"/></svg>'
+POINTER='<svg class="x" style="left:{x}px;top:{y}px;width:78px;height:78px;z-index:8;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))" viewBox="0 0 24 24"><path d="M5 3l14.5 8.2-6.6 1.5-3.2 6.2z" fill="#fff" stroke="#15161A" stroke-width="1.1" stroke-linejoin="round"/></svg>'
 def posts():
-    W,H,cy=1080,1440,716; C=lambda rows,s=88,g=20,y=cy:cells(rows,W/2,y,s,g)
-    def post(name,tiles,en,fa,sub=("",""),**k):
-        size=k.pop("size",74); k.setdefault("orb",(W/2,cy,250)); extra=k.pop("text",""); scene(f"instagram/{name}.png",W,H,tiles,words(W,H,en,fa,76,70,size,sub=sub)+extra,**k)
-    big=lambda l,h,ink:wm(l,h,ink,"#FF6A1F" if ink==INK else None)
-    scene("instagram/post-1-hello.png",W,H,C(["########","###*####","########"],98,22),
-        f'<div class="x" style="left:76px;top:96px">{big("en",94,"#fff")}<p class="en" style="font-size:40px;margin-top:38px">Every icon in its place.</p></div><div class="x" style="right:76px;bottom:84px;color:{INK}"><div style="display:flex;justify-content:flex-end">{big("fa",136,INK)}</div><p class="fa" style="font-size:45px;margin-top:22px">هر آیکون، سر جاش.</p></div>',orb=(W/2,cy,290))
-    post("post-2-pick",C(HEART,78,18),"Pick a<br>layout first.","اول مدلش رو<br>انتخاب کن.",("Columns, groups,<br>a dock or a heart.","ستونی، دسته‌ای، داک یا قلب."))
-    post("post-3-preview",C(["##oooo##","##o*oo##","##oooo##","##oooo##"],88,20),"See it before<br>it moves.","اول ببین،<br>بعد بچین.",("Nothing moves<br>without a preview.","هیچ آیکونی بی‌خبر جابه‌جا نمی‌شه."))
-    lid=lambda x:f'<b class="lid" style="left:{x}px;top:536px;width:420px;height:290px;border-width:9px;border-radius:26px"></b><b class="lid" style="left:{x+155}px;top:858px;width:110px;height:0;border-width:5px;border-radius:9px"></b>'
-    s,g=48,13; post("post-4-monitors",grid(96,564,1,4,s,g)+grid(936,564,1,4,s,g)+grid(234,748,4,1,s,g)+grid(608,748,4,1,s,g)+[(W/2+4,600,66,14,"hot")],"Two monitors.<br>Three, too.","دو مانیتور؟<br>سه تا هم می‌شه.",("One layout<br>across all of them.","یه مدل برای همه‌شون."),under=lid(68)+lid(592),orb=(W/2,cy-40,200))
-    k=4.4; q=lambda x,y:(W/2+(x-50)*k-9,cy+(y-50)*k); post("post-5-themes",[(W/2,cy,100*k)]+[(*q(x+13,y+13),26*k) for x,y in marks.REST]+[(*q(67,30),26*k,14,"hot")],"Glass<br>or Graphite?","شیشه‌ای<br>یا گرافیتی؟",("Your icons can match.","آیکون‌هات هم هم‌رنگ می‌شن."),orb=(W/2+52,cy+40,118),css=".s .t:not(.hot):not(:nth-of-type(1)){background:rgba(255,255,255,.34)}")
-    post("post-6-put-back",ring(12,W/2,cy+14,212,84),"Changed<br>your mind?","پشیمون<br>شدی؟",("One click<br>puts it all back.","با یه کلیک همه‌چی برمی‌گرده."),orb=(W/2,cy+14,120))
-    a=[(84,468,"Work","en"),(84,732,"Games","en"),(596,468,"عکس‌ها","fa"),(596,732,"اسناد","fa")]; t=sum([grid(x+30,y+72,4,2,72,18) for x,y,*_ in a],[]); hot=t.pop(3)
-    post("post-7-groups",t+[(W/2-4,640,78,14,"hot")],"Work here.<br>Games there.","کار این‌ور،<br>بازی اون‌ور.",("It knows your apps<br>and your files.","برنامه‌ها و فایل‌هات رو می‌شناسه."),under="".join(area(x,y,400,246,n,l) for x,y,n,l in a),orb=(W/2,cy,170))
-    t=grid(250,500,6,4,80,20); post("post-8-your-own",t[:9]+t[10:17]+[(t[9][0]+12,t[9][1]-24,80,14,"hot")],"Draw your<br>own layout.","مدل خودت<br>رو بکش.",("Say where,<br>and what goes there.","بگو کجا، چی توش بیاد."),under=area(222,472,636,436,r=30,dash=True),text=POINTER.format(x=842,y=892),orb=(W/2,cy-30,170))
-    post("post-9-open-source",C(CODE,80,18),"Free and<br>open source.","رایگان<br>و متن‌باز.",("MIT licence.<br>Nothing is uploaded.","مجوز MIT. هیچی آپلود نمی‌شه."),orb=(W/2,cy,190))
-    scene("instagram/post-blank.png",W,H,[(W/2+60,140,92,14,"hot")],words(W,H,"","",76,70,74),orb=(W/2,cy,230))
+    W,H,cx,cy,m=1080,1440,540,590,80; C=lambda rows,s,g,y=cy:cells(rows,cx,y,s,g)
+    def post(name,tiles,en,fa,sub,text="",**k): scene(f"instagram/{name}.png",W,H,tiles,names(m,50,top=72)+words(m,62,en,fa,sub,1074)+text,**k)
+    scene("instagram/post-1-hello.png",W,H,C(["#######","#######","###*###","#######","#######"],112,26,540),names(m,94,33,top=1122))
+    post("post-2-pick",C(HEART,102,24),"Pick a<br>layout first.","اول مدلش رو<br>انتخاب کن.",("Columns, groups,<br>a dock or a heart.","ستونی، دسته‌ای،<br>داک یا قلب."))
+    post("post-3-preview",C(["##ooo##","##o*o##","##ooo##","##ooo##"],108,26),"See it before<br>it moves.","اول ببین،<br>بعد بچین.",("Nothing moves<br>without a preview.","هیچ آیکونی بی‌خبر<br>جابه‌جا نمی‌شه."))
+    lid=lambda x:f'<b class="lid" style="left:{x}px;top:410px;width:440px;height:310px"></b><b class="foot" style="left:{x+160}px;top:752px;width:120px"></b>'
+    s,g=52,14; post("post-4-monitors",grid(100,440,1,4,s,g)+grid(928,440,1,4,s,g)+grid(236,638,4,1,s,g)+grid(586,638,4,1,s,g)+[(cx,480,72,14,"hot")],"Two monitors.<br>Three, too.","دو مانیتور؟<br>سه تا هم می‌شه.",("One layout<br>across all of them.","یه مدل<br>برای همه‌شون."),under=lid(70)+lid(570))
+    post("post-5-one-look",[(cx,cy,560,0,"")]+mark_tiles(cx,cy,364),"All your icons,<br>one look.","آیکون‌هات،<br>همه یه‌دست.",("Redraw them<br>in Graphite.","گرافیتی‌شون کن."),light=1.5)
+    post("post-6-put-back",ring(12,cx,cy+20,290,108),"Changed<br>your mind?","پشیمون<br>شدی؟",("One click<br>puts it all back.","با یه کلیک<br>همه‌چی برمی‌گرده."))
+    a=[(80,300,"Work","en"),(80,600,"Games","en"),(560,300,"عکس‌ها","fa"),(560,600,"اسناد","fa")]; t=sum([grid(x+30,y+82,4,2,82,17) for x,y,*_ in a],[]); t.pop(3)
+    post("post-7-groups",t+[(468,396,82,14,"hot")],"Work here.<br>Games there.","کار این‌ور،<br>بازی اون‌ور.",("It knows your apps<br>and your files.","برنامه‌ها و فایل‌هات<br>رو می‌شناسه."),under="".join(area(x,y,440,280,n,l) for x,y,n,l in a))
+    t=grid(188,316,6,4,98,23); post("post-8-your-own",t[:9]+t[10:17]+[(t[9][0]+12,t[9][1]-28,98,14,"hot")],"Draw your<br>own layout.","مدل خودت<br>رو بکش.",("Say where,<br>and what goes there.","بگو کجا،<br>چی توش بیاد."),under=area(152,280,776,530,r=36,dash=True),text=POINTER.format(x=908,y=792))
+    post("post-9-open-source",C(CODE,84,19),"Free and<br>open source.","رایگان<br>و متن‌باز.",("MIT licence.<br>Nothing is uploaded.","مجوز MIT. هیچی<br>آپلود نمی‌شه."))
+    scene("instagram/post-blank.png",W,H,[],names(m,50,top=72))
 def tall():
-    W,H,cy=1080,1920,930
-    scene("instagram/story-hello.png",W,H,cells(["######","######","##*###","######"],W/2,cy-10,124,28),
-        f'<div class="x" style="left:76px;top:270px">{wm("en",98)}<p class="en" style="font-size:42px;margin-top:38px">Every icon in its place.</p></div><div class="x" style="right:76px;bottom:350px;color:{INK}"><div style="display:flex;justify-content:flex-end">{wm("fa",138,INK,"#FF6A1F")}</div><p class="fa" style="font-size:47px;margin-top:20px">هر آیکون، سر جاش.</p></div>',orb=(W/2,cy,330))
-    scene("instagram/story-blank.png",W,H,[(W/2+118,280,104,14,"hot")],words(W,H,"","",270,350,74,mark=40),orb=(W/2,H/2,250))
-    scene("instagram/reel-cover-blank.png",W,H,[(W/2+118,330,104,14,"hot")],words(W,H,"","",310,420,74,mark=40),orb=(W/2,H/2,250))
+    W,H=1080,1920; scene("instagram/story-hello.png",W,H,cells(["######"]*2+["###*##"]+["######"]*3,540,800,124,28),names(84,94,33,top=1330))
+    dock=lambda y:[(540+c*140,y,108,0,"") for c in range(-4,5) if c]+[(552,y-44,108,14,"hot")]
+    scene("instagram/story-blank.png",W,H,dock(1500),names(84,56,top=280)); scene("instagram/reel-cover-blank.png",W,H,dock(1560),names(84,56,top=310))
 def highlights():
-    W,H=1080,1920
-    for n,rows in {"about":["#*","##"],"layouts":["#.#","#*#","#.#"],"download":["..#..","..#..","#####",".###.","..*.."],"help":[".###.","#...#","...#.","..#..",".....","..*.."],"you":[".#.#.","#####","#####",".###.","..*.."]}.items():
-        s={2:150,3:112}.get(len(rows),74); scene(f"instagram/highlight-{n}.png",W,H,cells(rows,W/2,H/2+(14 if n=="about" else 0),s,s*.2,.3 if n in("about","layouts") else .02),orb=(W/2,H/2,210),css=STRONG)
+    for n,rows in {"layouts":["#.#","#*#","#.#"],"download":["..#..","..#..","#####",".###.","..*.."],"help":[".###.","#...#","...#.","..#..",".....","..*.."],"you":[".#.#.","#####","#####",".###.","..*.."]}.items():
+        s=118 if len(rows)==3 else 80; scene(f"instagram/highlight-{n}.png",1080,1920,cells(rows,540,960,s,s*.2,.3 if n=="layouts" else .02,"solid"),light=1.8)
+    scene("instagram/highlight-about.png",1080,1920,mark_tiles(540,960,350),light=1.8)
 def videos():
-    W,H=1920,1080; row=lambda:[(W/2+c*160,H-88,124) for c in range(-7,8) if c]+[(W/2+14,H-150,124,14,"hot")]
-    t=lambda en,fa:f'<div class="x" style="left:100px;top:104px"><h1 class="en" style="font-size:150px">{en}</h1></div><div class="x" style="right:100px;top:76px"><h1 class="fa" style="font-size:158px;line-height:1.22">{fa}</h1></div>'
-    scene("youtube/thumbnail-hello.png",W,H,row(),t("Tidy<br>your<br>desktop","دسکتاپت<br>رو<br>بچین"),orb=(W/2,H*.70,250))
-    scene("youtube/thumbnail-blank.png",W,H,row(),f'<div class="x" style="left:100px;top:90px">{wm("en",58)}</div><div class="x" style="right:100px;top:76px">{wm("fa",88)}</div>',orb=(W/2,H*.70,250))
-    scene("youtube/watermark.png",600,600,[(q[0]*600/1080,q[1]*600/1080,q[2]*600/1080,*q[3:]) for q in MARK],orb=(368,355,119),css=STRONG)
-if __name__=="__main__":
-    avatar(); banners(); posts(); tall(); highlights(); videos()
+    W,H=1920,1080; row=[(960+c*160,H-88,124,0,"") for c in range(-7,8) if c]+[(974,H-146,124,14,"hot")]
+    scene("youtube/thumbnail-hello.png",W,H,row,pair(100,'<h1 class="en" style="font-size:158px">Tidy<br>your<br>desktop</h1>','<h1 class="fa" style="font-size:164px;line-height:1.24;margin-top:-30px">دسکتاپت<br>رو<br>بچین</h1>',top=110))
+    scene("youtube/thumbnail-blank.png",W,H,row,names(100,78,top=84))
+if __name__=="__main__": profile(); banners(); posts(); tall(); highlights(); videos()

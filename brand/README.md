@@ -82,7 +82,7 @@ Orange means one thing: the item being moved, or the button that moves it. Never
 
 ## Social media
 
-Profile picture, banners, posts, bios and captions are in [`social/`](social/README.md). Every picture is half Graphite, half Glass, cut by a line that leans 14° like the orange tile.
+Profile picture, banners, posts, bios and captions are in [`social/`](social/README.md). They are all black, and the only light comes from the orange tile.
 
 ## Type
 

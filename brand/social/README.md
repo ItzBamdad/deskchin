@@ -4,7 +4,7 @@ English | [فارسی](README.fa.md)
 
 ![Deskchin](link-preview.png)
 
-Every picture is one scene in two themes: Graphite with English on the left, Glass with Persian on the right. The line between them leans 14°, like the orange tile.
+Everything is black. English is on the left, Persian on the right, and the only light comes from the orange tile.
 
 ## Pictures
 
@@ -157,12 +157,12 @@ A column on each far edge and a dock in between. There are layouts made for two 
 ```
 
 
-**post-5-themes**
+**post-5-one-look**
 
 ```text
-شیشه‌ای برای روز، گرافیتی برای شب. آیکون‌های دسکتاپت هم می‌تونن هم‌رنگش بشن.
+آیکون‌هات هر کدوم یه رنگ و یه شکلن؟ دسک‌چین همه رو با یه ظاهر می‌کشه، فقط روی دسکتاپ.
 
-Glass for light, Graphite for dark. Your desktop icons can match.
+Every icon in a different style? Deskchin redraws them all in one look, on the desktop only.
 ```
 
 
@@ -210,9 +210,8 @@ Hashtags:
 
 ## Rules
 
-- Both languages, every time. Persian on the glass side, English on the graphite side.
-- Keep the line in the middle and leaning 14°.
-- Orange only for the tile that is moving. Never white text on it.
-- Dark text on the pale lower part of Glass, white text on the blue upper part.
+- Both languages, every time, side by side and the same size.
+- Black background only. The blue Glass theme stays inside the app.
+- One orange tile in each picture, leaning 14°. Never put text on it.
 
 To change a picture, edit [`brand/src/social.py`](../src/social.py) and run `python brand/src/social.py`. For the texts, use [`social_text.py`](../src/social_text.py).

@@ -6,7 +6,7 @@
 
 ![دسک‌چین](link-preview.png)
 
-هر عکس یه صحنه‌ست با دو تم: چپ گرافیتی با متن انگلیسی، راست شیشه‌ای با متن فارسی. خط وسط مثل کاشی نارنجی ۱۴ درجه کج شده.
+همه‌چی مشکیه. انگلیسی چپ، فارسی راست، و تنها نور از کاشی نارنجی میاد.
 
 ## عکس‌ها
 
@@ -159,12 +159,12 @@ A column on each far edge and a dock in between. There are layouts made for two 
 ```
 
 
-**post-5-themes**
+**post-5-one-look**
 
 ```text
-شیشه‌ای برای روز، گرافیتی برای شب. آیکون‌های دسکتاپت هم می‌تونن هم‌رنگش بشن.
+آیکون‌هات هر کدوم یه رنگ و یه شکلن؟ دسک‌چین همه رو با یه ظاهر می‌کشه، فقط روی دسکتاپ.
 
-Glass for light, Graphite for dark. Your desktop icons can match.
+Every icon in a different style? Deskchin redraws them all in one look, on the desktop only.
 ```
 
 
@@ -212,10 +212,9 @@ The code is open, it is free, and it sends nothing from your PC.
 
 ## قانون‌ها
 
-- همیشه هر دو زبان. فارسی سمت شیشه‌ای، انگلیسی سمت گرافیتی.
-- خط همیشه وسطه و ۱۴ درجه کج.
-- نارنجی فقط برای کاشی‌ای که داره جابه‌جا می‌شه. روش متن سفید نذار.
-- روی پایین روشن شیشه‌ای متن تیره، روی بالای آبیش متن سفید.
+- همیشه هر دو زبان، کنار هم و هم‌اندازه.
+- زمینه فقط مشکی. تم آبی شیشه‌ای مال خود برنامه‌ست.
+- توی هر عکس فقط یه کاشی نارنجی، ۱۴ درجه کج. روش متن نذار.
 
 برای عوض کردن عکس‌ها [`brand/src/social.py`](../src/social.py) رو ویرایش کن و `python brand/src/social.py` رو بزن. متن‌ها توی [`social_text.py`](../src/social_text.py) هستن.
 
