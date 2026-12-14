@@ -49,6 +49,16 @@ public sealed class ShellTests : IDisposable
         Assert.Equal(desktop > 32 * scale, s.Original.Contains((int)(32 * scale)));                         // the taskbar's size
     }
 
+    [Theory, InlineData(60, 1.0), InlineData(72, 1.25), InlineData(84, 1.5), InlineData(40, 1.25), InlineData(56, 1.75)]
+    public void A_scaling_Windows_has_no_exact_size_for_gets_the_big_picture_too(int desktop, double explorer) => Assert.Contains(256, IconSizes.For(desktop, explorer).Redrawn);      // seen on Windows 10 and 11
+
+    [Fact] public void A_web_shortcut_shows_its_new_icon_at_once_and_comes_back_whole() => Sta(() =>
+    {
+        var web = Url("site.url", "Modified=70B2\r\n[Extra]\r\nKept=1\r\n"); var whole = File.ReadAllText(web.Path); var before = DesktopView.Artwork(web.Path, 48)!; var c = Changer();
+        c.Apply([web], Usual, RedIcon, Never); var now = DesktopView.Artwork(web.Path, 48)!; var mid = (24 * 48 + 24) * 4; Assert.Equal((0, 0, 255), (now.Bgra[mid], now.Bgra[mid + 1], now.Bgra[mid + 2]));
+        c.Restore(Never); Assert.Equal(before.Bgra, DesktopView.Artwork(web.Path, 48)!.Bgra); Assert.Equal(whole, File.ReadAllText(web.Path));
+    });
+
     [Fact] public void An_icon_someone_else_changed_later_is_left_to_them() => Sta(() =>
     {
         var i = Link("a.lnk"); Changer().Apply([i], Usual, RedIcon, Never); Shortcut.SetIcon(i.Path, @"C:\Windows\System32\shell32.dll,-16");

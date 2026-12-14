@@ -56,8 +56,8 @@ static class Installer
         try
         {
             names = package.Unpack(build, fresh, p => progress?.Invoke(p * .94));          // the old version stays whole until the new one is checked
-            Close(place.App); foreach (var old in Listed(place)) File.Delete(Path.Combine(place.Folder, old));
-            foreach (var n in names) { var to = Path.Combine(place.Folder, n); File.Delete(to); File.Move(Path.Combine(fresh, n), to); }
+            Close(place.App); foreach (var old in Listed(place)) Delete(Path.Combine(place.Folder, old));
+            foreach (var n in names) { var to = Path.Combine(place.Folder, n); Delete(to); File.Move(Path.Combine(fresh, n), to); }
         }
         finally { try { Directory.Delete(fresh, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
         File.WriteAllLines(place.List, names);
@@ -86,7 +86,7 @@ static class Installer
     public static void Remove(Place place, bool settingsToo, Action<double>? progress = null) => Guard(() =>
     {
         Close(place.App); var files = Listed(place).ToList(); var i = 0;
-        foreach (var n in files) { var f = Path.Combine(place.Folder, n); if (n != Place.Remover) File.Delete(f); progress?.Invoke(++i / (files.Count + 2.0)); }
+        foreach (var n in files) { var f = Path.Combine(place.Folder, n); if (n != Place.Remover) Delete(f); progress?.Invoke(++i / (files.Count + 2.0)); }
         foreach (var link in new[] { Path.Combine(place.StartMenu, Place.Link), Path.Combine(place.Desktop, Place.Link) }) if (File.Exists(link) && string.Equals(Shortcut.Target(link), place.App, StringComparison.OrdinalIgnoreCase)) File.Delete(link);
         File.Delete(place.List); Leave(Path.Combine(place.Folder, Place.Remover)); if (Directory.Exists(place.Folder) && !Directory.EnumerateFileSystemEntries(place.Folder).Any()) Directory.Delete(place.Folder);
         Registry.CurrentUser.DeleteSubKeyTree(place.Key, false);
@@ -105,6 +105,12 @@ static class Installer
         if (!string.Equals(Path.GetPathRoot(to), Path.GetPathRoot(file), StringComparison.OrdinalIgnoreCase)) to = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(file)!)!, name);
         File.Move(file, to);
         Process.Start(new ProcessStartInfo("cmd.exe", $"/d /c for /l %i in (1,1,30) do @(ping -n 3 127.0.0.1 >nul & del /f /q \"{to}\" 2>nul & if not exist \"{to}\" exit)") { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetTempPath() })?.Dispose();
+    }
+
+    /// <summary>Windows and virus scanners hold on to a program for a moment after it closes, so a locked file gets a few more tries.</summary>
+    static void Delete(string file)
+    {
+        for (var left = 20; ; left--) try { File.Delete(file); return; } catch (Exception e) when (left > 0 && (e is IOException && (e.HResult & 0xFFFF) is 32 or 33 || e is UnauthorizedAccessException && File.Exists(file))) { Thread.Sleep(250); }
     }
 
     /// <summary>Asks a running Deskchin to close, the same way its own close button does.</summary>

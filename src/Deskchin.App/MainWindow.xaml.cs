@@ -19,10 +19,11 @@ public partial class MainWindow : Window
     readonly Settings _settings; readonly Desk _desk;
     Choice _choice; int _screens = 1; bool _ready, _busy; Action? _noticeAct;
 
-    public MainWindow(Settings settings)
+    /// <param name="desktop">The desktop to work on. Left out, it is the real one.</param>
+    public MainWindow(Settings settings, IDesktop? desktop = null)
     {
-        _settings = settings; _desk = new(settings, new WindowsDesktop(Settings.Folder)); Text.Fa = (settings.Language ?? CultureInfo.CurrentUICulture.TwoLetterISOLanguageName) == "fa";
-        Look.Apply(settings.Theme, Text.Fa); InitializeComponent();
+        _settings = settings; _desk = new(settings, desktop ?? new WindowsDesktop(Settings.Folder)); Text.Fa = (settings.Language ?? CultureInfo.CurrentUICulture.TwoLetterISOLanguageName) == "fa";
+        Look.Apply(settings.Theme, Text.Fa); InitializeComponent(); Fit(SystemParameters.WorkArea.Size);
         Map.PinToggled += i => { _desk.Pin(i.Id); ShowPreview(false); }; Map.Regrouped += (i, g) => Regroup(i, g, () => ShowPreview(true)); Canvas.Changed += ShowMaker;
         SourceInitialized += (_, _) => PaintFrame(); Loaded += (_, _) => Reload();
         StateChanged += (_, _) => Root.Margin = WindowState == WindowState.Maximized ? new(8) : new(0);                  // a maximised window hangs over the screen edge
@@ -32,6 +33,13 @@ public partial class MainWindow : Window
             if (Maker.IsVisible) LeaveMaker(); else if (GroupScreen.IsVisible) LeaveGroups(); else ShowPicker();
         };
         Paint();
+    }
+
+    /// <summary>On a small screen, or a laptop with large display scaling, the window starts smaller and everything in it shrinks just enough to fit.</summary>
+    internal void Fit(Size room)
+    {
+        var share = Math.Min(1, Math.Min(room.Width / MinWidth, room.Height / MinHeight)); if (share < 1) { Root.LayoutTransform = new ScaleTransform(share, share); MinWidth *= share; MinHeight *= share; }
+        Width = Math.Min(Width, room.Width); Height = Math.Min(Height, room.Height);
     }
 
     IconLook Theme => _settings.Theme;

@@ -9,7 +9,7 @@ namespace Deskchin.App;
 /// <summary>Colours, fonts and logo for each theme and language. Values come from brand/README.md.</summary>
 static class Look
 {
-    static Uri Pack(string path) => new("pack://application:,,,/" + path);
+    static Uri Pack(string path) => new("pack://application:,,,/Deskchin;component/" + path);
     static FontFamily Font(string first) => new(Pack(""), string.Join(", ", new[] { first, "Inter", "Anjoman Max", "Vazirmatn" }.Distinct().Select(f => "./Fonts/#" + f)));
 
     public static void Apply(IconLook theme, bool persian)

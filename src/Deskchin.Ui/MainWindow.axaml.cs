@@ -25,6 +25,7 @@ public partial class MainWindow : Window
     {
         _settings = settings; _desk = new(settings, desktop); Text.Fa = (settings.Language ?? CultureInfo.CurrentUICulture.TwoLetterISOLanguageName) == "fa";
         Look.Apply(settings.Theme, Text.Fa); InitializeComponent();
+        Opened += (_, _) => { if (Screens.ScreenFromWindow(this) is { } on) { var room = on.WorkingArea.Size.ToSize(on.Scaling); if (Width > room.Width || Height > room.Height) { Width = Math.Max(MinWidth, Math.Min(Width, room.Width)); Height = Math.Max(MinHeight, Math.Min(Height, room.Height)); Position = on.WorkingArea.Position; } } };
         if (OperatingSystem.IsMacOS())
         {
             // The header takes the place of the title bar. The three round buttons stay in the left corner, whatever the language.

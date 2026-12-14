@@ -26,9 +26,9 @@ public sealed class WindowsDesktop(string dataFolder) : IDesktop
         public bool IsChanged(string path) => icons.IsChanged(path);
         public bool CanChange(DesktopIcon icon) => IconChanger.CanChange(icon);
         public bool NeedsAdmin(DesktopIcon icon) => icons.NeedsAdmin(icon);
-        public bool ShowsElsewhere(DesktopState s) => IconSizes.SameAsTaskbar(s.IconSize, s.Scale);
+        public bool ShowsElsewhere(DesktopState s) => IconSizes.SameAsTaskbar(s.IconSize, DesktopView.ExplorerScale() ?? s.Scale);
         public Picture? Original(string path) => icons.Original(path);
-        public ChangeResult Apply(DesktopState s, Func<DesktopIcon, Picture, Func<int, Picture>> draw) => icons.Apply(s.Icons, IconSizes.For(s.IconSize, s.Scale), draw, IconChanger.AskWindows);
+        public ChangeResult Apply(DesktopState s, Func<DesktopIcon, Picture, Func<int, Picture>> draw) => icons.Apply(s.Icons, IconSizes.For(s.IconSize, DesktopView.ExplorerScale() ?? s.Scale), draw, IconChanger.AskWindows);
         public ChangeResult Restore() => icons.Restore(IconChanger.AskWindows);
     }
 }

@@ -19,6 +19,7 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Deskchin.Tests" />
+    <InternalsVisibleTo Include="Deskchin.Demo" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="..\..\assets\fonts\SpaceGrotesk-SemiBold.ttf;..\..\assets\fonts\Inter-*.ttf;..\..\assets\fonts\Vazirmatn-Variable.ttf" Link="Fonts\%(Filename)%(Extension)" />

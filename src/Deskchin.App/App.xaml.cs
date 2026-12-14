@@ -10,6 +10,9 @@ public partial class App : Application
 {
     Mutex? _single;
 
+    /// <summary>True for the tool that takes the README pictures: it only needs the styles and opens its own windows.</summary>
+    internal bool StylesOnly { get; init; }
+
     /// <summary>A crash leaves a readable note next to the settings instead of vanishing.</summary>
     public App() => AppDomain.CurrentDomain.UnhandledException += (_, x) =>
     {
@@ -23,7 +26,7 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
-        base.OnStartup(e);
+        base.OnStartup(e); if (StylesOnly) return;
         if (e.Args is ["--set-public-icons", var job]) { Shutdown(IconChanger.RunJob(job)); return; }       // the admin helper: no window, one job, done
         if (e.Args is ["--put-icons-back"]) { var r = new WindowsDesktop(Settings.Folder).Icons.Restore(); Shutdown(r.Refused + r.Skipped == 0 ? 0 : 1); return; }       // the uninstaller asks for this
 

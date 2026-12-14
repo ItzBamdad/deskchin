@@ -165,7 +165,7 @@ public sealed class IconChanger
         Directory.CreateDirectory(_folder); var file = Path.Combine(_folder, "admin-job.json"); File.WriteAllText(file, JsonSerializer.Serialize(jobs));
         try { ask(file); } finally { Delete(file); }
         var refused = jobs.Where(j => !Try(() => string.Equals(Shortcut.Icon(j.Path), j.Icon, StringComparison.OrdinalIgnoreCase))).ToList();       // trust the files, not the helper's word
-        foreach (var j in jobs.Except(refused)) Shortcut.Refresh(j.Path);
+        foreach (var j in jobs.Except(refused)) { Shortcut.Announce(j.Path, j.Icon); Shortcut.Refresh(j.Path); }
         return refused;
     }
 

@@ -1,4 +1,5 @@
 using System.IO;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 namespace Deskchin.Shell;
@@ -37,7 +38,7 @@ static class Shortcut
         var (file, index) = location.Length == 0 ? ("", 0) : Split(location);
         if (IsUrl(path))
         {
-            Write(path, "IconFile", file.Length == 0 ? null : file); Write(path, "IconIndex", file.Length == 0 ? null : index.ToString());
+            Write(path, "IconFile", file.Length == 0 ? null : file); Write(path, "IconIndex", file.Length == 0 ? null : index.ToString()); Announce(path, location);
         }
         else
         {
@@ -45,6 +46,35 @@ static class Shortcut
         }
         Refresh(path);
     }
+
+    /// <summary>
+    /// Every program remembers where a .url file's icon is until that same program saves the file through Windows' own object.
+    /// So this saves it once here and once inside Explorer, then puts the exact contents back, because Windows reorders the lines.
+    /// </summary>
+    public static void Announce(string path, string location)
+    {
+        if (!IsUrl(path)) return;
+        byte[] wanted;
+        // Going back to no icon of its own only counts after another one was saved.
+        (string File, int Index)[] steps = location.Length == 0 ? [(Path.Combine(Environment.SystemDirectory, "shell32.dll"), 0), ("", 0)] : [Split(location)];
+        try { wanted = File.ReadAllBytes(path); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return; }
+        Quietly(() =>
+        {
+            var own = Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("FBF23B40-E3F0-101B-8488-00AA003E56F8"))!)!;
+            if (((IPersistFile)own).Load(path, 2) >= 0) foreach (var (file, index) in steps) if (((IShellLinkW)own).SetIconLocation(file, index) >= 0) ((IPersistFile)own).Save(null, true);
+        });
+        Quietly(() =>
+        {
+            if (DesktopView.Automation() is not { } desktop) return;                                   // these objects live inside Explorer
+            object? Get(object o, string name) => o.GetType().InvokeMember(name, BindingFlags.GetProperty, null, o, null);
+            object? Call(object o, string name, params object[] with) => o.GetType().InvokeMember(name, BindingFlags.InvokeMethod, null, o, with);
+            if (Get(desktop, "Document") is not { } view || Get(view, "Folder") is not { } folder || Call(folder, "ParseName", Path.GetFileName(path)) is not { } item) return;
+            if (!string.Equals(Get(item, "Path") as string, path, StringComparison.OrdinalIgnoreCase) || Get(item, "GetLink") is not { } link) return;
+            foreach (var (file, index) in steps) { Call(link, "SetIconLocation", file, index); Call(link, "Save"); }
+        });
+        Quietly(() => { if (!File.ReadAllBytes(path).AsSpan().SequenceEqual(wanted)) File.WriteAllBytes(path, wanted); });
+    }
+    static void Quietly(Action act) { try { act(); } catch (Exception e) when (e is COMException or TargetInvocationException or IOException or UnauthorizedAccessException or InvalidCastException or InvalidOperationException or ArgumentException or MissingMethodException or NotImplementedException) { } }
 
     public static void Refresh(string path) => Native.SHChangeNotify(0x2000, 5, path, IntPtr.Zero);      // SHCNE_UPDATEITEM
 
