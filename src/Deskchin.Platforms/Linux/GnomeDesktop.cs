@@ -29,6 +29,8 @@ public sealed partial class GnomeDesktop : IDesktop, IIconSlot
     /// <summary>One monitor as the extension sees it: what the bars leave of it, and the cells in there.</summary>
     internal sealed record Monitor(Area Bounds, Area Work, double Zoom, bool Main)
     {
+        /// <summary>What the dock covers of the extension's own area, at its left and right. Nothing, unless the extension has the sides mixed up.</summary>
+        public (int Left, int Right) Covered { get; init; }
         /// <summary>The extension's own numbers for each icon size: the picture, and the smallest cell around it.</summary>
         public static (int Icon, int Width, int Height) Sizes(string? name) => name switch { "tiny" => (36, 70, 80), "small" => (48, 90, 90), "large" => (96, 130, 138), _ => (64, 120, 106) };
 
@@ -36,19 +38,21 @@ public sealed partial class GnomeDesktop : IDesktop, IIconSlot
         {
             var (_, w, h) = Sizes(size); int width = (int)(Work.Width / Zoom), height = (int)(Work.Height / Zoom); return (Math.Max(1, width / (w + 8)), Math.Max(1, height / (h + 8)), width, height);
         }
+        /// <summary>Columns that the dock hides, or a part of them. No icon goes there.</summary>
+        (int First, int Left) Open(string? size) { var (columns, _, width, _) = Count(size); var cell = width * Zoom / columns; var first = (int)Math.Ceiling(Covered.Left / cell); return (first, Math.Max(1, columns - first - (int)Math.Ceiling(Covered.Right / cell))); }
         public Screen Screen(string? size)
         {
             var icon = Sizes(size).Icon; var (columns, rows, width, height) = Count(size); int cw = (int)(width / columns * Zoom), ch = (int)(height / rows * Zoom);
-            return new(new(Work.Left, Work.Top, columns * cw, rows * ch, cw, ch, (cw - (int)(icon * Zoom)) / 2, (int)(6 * Zoom)), Bounds, new(Bounds.Left, Bounds.Top), Main);
+            var (first, open) = Open(size); return new(new(Work.Left + first * cw, Work.Top, open * cw, rows * ch, cw, ch, (cw - (int)(icon * Zoom)) / 2, (int)(6 * Zoom)), Bounds, new(Bounds.Left, Bounds.Top), Main);
         }
         /// <summary>The position to save for a cell. Two pixels inside it, like the extension does.</summary>
         public Spot Corner(int column, int row, string? size)
         {
-            var (columns, rows, width, height) = Count(size); return new(Work.Left + (int)((width * column / columns + 2) * Zoom), Work.Top + (int)((height * row / rows + 2) * Zoom));
+            var (columns, rows, width, height) = Count(size); column += Open(size).First; return new(Work.Left + (int)((width * column / columns + 2) * Zoom), Work.Top + (int)((height * row / rows + 2) * Zoom));
         }
         public (int Column, int Row) CellAt(Spot s, string? size)
         {
-            var (columns, rows, width, height) = Count(size); return (Math.Clamp((int)((s.X - Work.Left) / Zoom) / (width / columns), 0, columns - 1), Math.Clamp((int)((s.Y - Work.Top) / Zoom) / (height / rows), 0, rows - 1));
+            var (columns, rows, width, height) = Count(size); var (first, open) = Open(size); return (Math.Clamp((int)((s.X - Work.Left) / Zoom) / (width / columns) - first, 0, open - 1), Math.Clamp((int)((s.Y - Work.Top) / Zoom) / (height / rows), 0, rows - 1));
         }
     }
 
@@ -64,7 +68,7 @@ public sealed partial class GnomeDesktop : IDesktop, IIconSlot
         {
             int V(string key) => (int)a.GetValueOrDefault(key); int before = V(swapped ? "marginRight" : "marginLeft"), after = V(swapped ? "marginLeft" : "marginRight"); var bounds = new Area(V("x"), V("y"), V("width"), V("height"));
             var work = new Area(bounds.Left + before, bounds.Top + V("marginTop"), bounds.Width - before - after, bounds.Height - V("marginTop") - V("marginBottom"));
-            var zoom = a.TryGetValue("scaleFactor", out var s) ? s : a.GetValueOrDefault("zoom", 1); return new Monitor(bounds, work, zoom < 1 ? 1 : zoom, V("monitorIndex") == V("primaryMonitor"));
+            var zoom = a.TryGetValue("scaleFactor", out var s) ? s : a.GetValueOrDefault("zoom", 1); return new Monitor(bounds, work, zoom < 1 ? 1 : zoom, V("monitorIndex") == V("primaryMonitor")) { Covered = swapped ? (after, before) : (0, 0) };
         }).OrderBy(m => m.Bounds.Left).ThenBy(m => m.Bounds.Top).ToList();
     }
 

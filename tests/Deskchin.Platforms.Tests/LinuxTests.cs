@@ -25,7 +25,10 @@ public class LinuxTests
     {
         // Persian Ubuntu 24.04 reported the 66 pixels on the right, where the dock is, but started its icons 66 pixels from the left.
         var persian = Geometry.Replace("'marginLeft': <66.0>, 'marginRight': <0.0>", "'marginLeft': <0.0>, 'marginRight': <66.0>");
-        Assert.Equal(new Area(66, 32, 1854, 1048), GnomeDesktop.Monitors(persian, true)[0].Work); Assert.Equal(new Area(0, 32, 1854, 1048), GnomeDesktop.Monitors(persian)[0].Work);
+        var m = GnomeDesktop.Monitors(persian, true)[0]; Assert.Equal(new Area(66, 32, 1854, 1048), m.Work); var g = m.Screen("standard").Grid; Assert.Equal((66, 13), (g.Left, g.Columns));            // the 14th is under the dock
+        for (var c = 0; c < g.Columns; c++) Assert.Equal((c, 2), m.CellAt(m.Corner(c, 2, "standard"), "standard")); Assert.Equal((12, 2), m.CellAt(new(1800, 300), "standard"));
+        var left = GnomeDesktop.Monitors(Geometry, true)[0]; g = left.Screen("standard").Grid; Assert.Equal((132, 13), (g.Left, g.Columns)); Assert.Equal((0, 0), left.CellAt(left.Corner(0, 0, "standard"), "standard")); Assert.True(left.Corner(0, 0, "standard").X >= 66);
+        Assert.Equal(new Area(0, 32, 1854, 1048), GnomeDesktop.Monitors(persian)[0].Work);
     }
 
     [Fact] public void Saves_the_same_positions_the_extension_saves()
