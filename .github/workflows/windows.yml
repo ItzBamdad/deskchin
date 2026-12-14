@@ -25,6 +25,7 @@ jobs:
       matrix:
         include:
           - { on: windows-latest, file: "", expect: x64 }
+          - { on: windows-2022, file: -x64, expect: x64 }       # the closest thing to Windows 10
           - { on: windows-latest, file: -x86, expect: x86 }
           - { on: windows-11-arm, file: "", expect: arm64 }
     runs-on: ${{ matrix.on }}
@@ -37,4 +38,4 @@ jobs:
         run: tests\live\setup.ps1 -Setup "$PWD\dist\Deskchin-0.1.0-windows${{ matrix.file }}.exe" -Expect ${{ matrix.expect }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "seen-${{ matrix.expect }}", path: seen, retention-days: 7 }
+        with: { name: "seen-${{ matrix.on }}-${{ matrix.expect }}", path: seen, retention-days: 7 }

@@ -9,6 +9,14 @@ $app = "$env:LOCALAPPDATA\Programs\Deskchin"; $exe = "$app\Deskchin.exe"; $key =
 $start = [Environment]::GetFolderPath('Programs') + '\Deskchin.lnk'; $desk = [Environment]::GetFolderPath('Desktop'); $temps = { @(Get-ChildItem $env:TEMP -Filter 'deskchin-*.tmp' -ErrorAction SilentlyContinue).Count }
 (Get-CimInstance Win32_OperatingSystem).Caption + ', ' + $env:PROCESSOR_ARCHITECTURE + ', ' + (Split-Path $Setup -Leaf); Get-ChildItem $desk -Force | Out-Null
 
+# ---- the ARM64 runner still shows Windows' first-run pages on top of everything, so there the window part is left out
+if (Get-Process -Name WWAHost, CloudExperienceHostBroker, UserOOBEBroker -ErrorAction SilentlyContinue) {
+    Shot '0-first-run'; $p = Start-Process $Setup -ArgumentList '--silent', '--lang=fa' -Wait -PassThru; Check "silent install (code $($p.ExitCode))" ($p.ExitCode -eq 0)
+    $b = [IO.File]::ReadAllBytes($exe); $m = [BitConverter]::ToUInt16($b, [BitConverter]::ToInt32($b, 60) + 4); Check "this PC got the $Expect build" ($m -eq @{ x64 = 0x8664; arm64 = 0xAA64; x86 = 0x14c }[$Expect]); Check 'Start has it' (Test-Path $start); Check 'the desktop has it' (Test-Path "$desk\Deskchin.lnk")
+    $a = Start-Process $exe -PassThru; Check 'Deskchin opens its window' (Wait-For { $a.Refresh(); $a.MainWindowHandle -ne 0 } 60); Start-Sleep 5; $a.Refresh(); Check 'it keeps running' (-not $a.HasExited -and -not (Test-Path "$data\crash.txt"))
+    $p = Start-Process "$app\Uninstall.exe" -ArgumentList '--silent' -Wait -PassThru; Check "silent removal (code $($p.ExitCode))" ($p.ExitCode -eq 0 -and -not (Test-Path $app) -and -not (Test-Path $key)); if ($bad) { exit 1 } else { 'all good'; exit 0 }
+}
+
 # ---- with the window, the way a person does it
 $w = Start-Process $Setup -ArgumentList '--lang=fa' -PassThru; Start-Sleep 6; Shot '1-start'; [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep -Milliseconds 1500; Shot '2-working'
 Check 'the window installs it' (Wait-For { Test-Path $key } 90); Start-Sleep 3; Shot '3-done'
