@@ -46,7 +46,7 @@ public sealed class Desk(Settings settings, IDesktop desktop)
     public IReadOnlyDictionary<string, Spot> Plan(Choice choice, Stage stage)
     {
         var all = Places(stage.Icons); if (choice.Keeps) return all;
-        foreach (var (id, s) in choice.Own is { } own ? Layouts.Arrange(own, stage.Icons, stage.Grids) : Layouts.Arrange(choice.Kind!.Value, stage.Icons, stage.Grids, stage.Main)) all[id] = s;
+        foreach (var (id, s) in choice.Own is { } own ? Layouts.Arrange(own, stage.Icons, stage.Grids) : Layouts.Arrange(choice.Kind!.Value, stage.Icons, stage.Grids, stage.Main, State.FixedGrid)) all[id] = s;
         return all;
     }
 
@@ -85,7 +85,7 @@ public sealed class Desk(Settings settings, IDesktop desktop)
         IReadOnlyList<string> stuck = [];
         if (!choice.Keeps)
         {
-            bool? snap = choice.Freeform ? false : settings.TurnedSnapOff ? true : null;
+            bool? snap = State.FixedGrid ? null : choice.Freeform ? false : settings.TurnedSnapOff ? true : null;
             if (snap is { } s) { settings.TurnedSnapOff = !s && (State.SnapToGrid || settings.TurnedSnapOff); settings.Save(); }
             try { stuck = desktop.Move(plan.Where(p => !IsPinned(p.Key)).ToDictionary(p => p.Key, p => p.Value), snap); }
             catch { Try(() => desktop.Restore(snapshot)); throw; }
@@ -116,7 +116,7 @@ public sealed class Desk(Settings settings, IDesktop desktop)
     {
         if (_history.Peek() is not { } s) return new(0, 0, null);
         var screens = desktop.Read().Screens; var reachable = s.Spots.Where(p => screens.Any(x => x.Bounds.Contains(p.Value.X, p.Value.Y))).ToDictionary(p => p.Key, p => p.Value);      // a monitor may have been unplugged since
-        var lost = desktop.Restore(s with { Spots = reachable }); if ((s.ViewFlags & 4) != 0 && settings.TurnedSnapOff) { settings.TurnedSnapOff = false; settings.Save(); }
+        var lost = desktop.Restore(s with { Spots = reachable }); if ((s.ViewFlags & DesktopState.SnapFlag) != 0 && settings.TurnedSnapOff) { settings.TurnedSnapOff = false; settings.Save(); }
         ChangeResult? look = null;
         if (s.LooksChanged && _changer.Any) { look = await desktop.Run(_changer.Restore); if (!_changer.Any) Drew(null); }
         else if (_changer.Any && settings.DrawnLook is { } l) look = await Draw(l);

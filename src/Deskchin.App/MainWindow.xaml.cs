@@ -44,7 +44,7 @@ public partial class MainWindow : Window
         GlassChoice.Content = Text.Theme(IconLook.Glass); GraphiteChoice.Content = Text.Theme(IconLook.Graphite); GlassChoice.IsChecked = Theme == IconLook.Glass; GraphiteChoice.IsChecked = Theme == IconLook.Graphite; AutomationProperties.SetName(ThemeBox, Text.ThemeHelp);
         LanguageButton.Content = Text.Language; LanguageButton.ToolTip = Text.LanguageHelp;
         foreach (var (b, name) in new[] { (MinButton, Text.Minimise), (MaxButton, Text.Maximise), (CloseButton, Text.Close) }) { b.ToolTip = name; AutomationProperties.SetName(b, name); }
-        Question.Text = Text.Question; OnlyIcons.Content = Text.OnlyIcons; PutBackHome.Content = PutBackButton.Content = Text.PutBack; BackText.Text = Text.Back; AutomationProperties.SetName(BackButton, Text.Back); MapHint.Text = Text.MapHint; RetryButton.Content = Text.Retry; TroubleText.Text = Text.NoDesktop;
+        Question.Text = Text.Question; OnlyIcons.Content = Text.OnlyIcons; PutBackHome.Content = PutBackButton.Content = Text.PutBack; BackText.Text = Text.Back; AutomationProperties.SetName(BackButton, Text.Back); MapHint.Text = Text.MapHint; RetryButton.Content = Text.Retry; TroubleText.Text = Text.NoDesktop(Shared.Trouble.NotShown);
         PaintMaker(); PaintGroups(); MakeOwn.Content = Text.MakeOwn; GroupsButton.Content = Text.Groups; EditOwn.Content = Text.EditLayout; EditGroups.Content = Text.EditGroups; AutomationProperties.SetName(MonitorBox, Text.MonitorsHelp); MonitorBox.ToolTip = Text.MonitorsHelp;
         if (!_ready) return; BuildTabs(); BuildLayouts(); if (Preview.IsVisible) ShowPreview(false); else if (Maker.IsVisible) ShowMaker(); else if (GroupScreen.IsVisible) ShowGroups(); CheckLook();
     }
@@ -142,7 +142,7 @@ public partial class MainWindow : Window
             row.Children.Add(new TextBlock { Text = _desk.NameOf(g.Key), FontSize = 14.5 }); row.ToolTip = string.Join("\n", g.Select(i => i.Name)); GroupList.Children.Add(row);
         }
         var state = _desk.State; var stay = Staying(_choice, stage);
-        WindowsNote.Text = !stage.Real ? Text.OnlyLooking(screens, Connected) : _choice.Keeps ? "" : string.Join(" ", new[] { stay > 0 ? Text.StayPut(stay) : "", state.AutoArrange ? Text.AutoArrangeNote : _choice.Freeform && state.SnapToGrid ? Text.SnapNote : "" }.Where(t => t.Length > 0)); WindowsNote.Visibility = WindowsNote.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        WindowsNote.Text = !stage.Real ? Text.OnlyLooking(screens, Connected) : _choice.Keeps ? "" : string.Join(" ", new[] { stay > 0 ? Text.StayPut(stay) : "", state.AutoArrange ? Text.AutoArrangeNote : _choice.Freeform && state.SnapToGrid ? Text.SnapNote(state.FixedGrid) : "" }.Where(t => t.Length > 0)); WindowsNote.Visibility = WindowsNote.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>How many monitors a choice is for. Keeping today's places concerns all of them.</summary>

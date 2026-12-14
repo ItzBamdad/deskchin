@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Deskchin.Core\Deskchin.Core.csproj" />
+    <ProjectReference Include="..\Deskchin.Render\Deskchin.Render.csproj" />
+    <ProjectReference Include="..\Deskchin.Shared\Deskchin.Shared.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The same SkiaSharp that Avalonia uses. Svg.Skia 5.2 and later need a newer one. -->
+    <PackageReference Include="SkiaSharp" Version="3.119.4" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="3.119.4" />
+    <PackageReference Include="Svg.Skia" Version="5.1.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Deskchin.Platforms.Tests" />
+    <InternalsVisibleTo Include="Deskchin.LiveCheck" />
+  </ItemGroup>
+</Project>

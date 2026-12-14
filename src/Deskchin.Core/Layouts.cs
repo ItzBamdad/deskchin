@@ -21,14 +21,15 @@ public static class Layouts
         _ => [LayoutKind.WideThreeSides, LayoutKind.WideGroupRows, LayoutKind.ClearMain, LayoutKind.OneJobEach, LayoutKind.AroundCentre, LayoutKind.InnerEdges, LayoutKind.OuterEdges, LayoutKind.WideDock, LayoutKind.WideFrame],
     };
 
-    /// <summary>Circle and Heart place icons between grid cells, so Windows' "Align icons to grid" must be off.</summary>
+    /// <summary>Circle and Heart place icons between grid cells, so a setting like Windows' "Align icons to grid" must be off.</summary>
     public static bool IsFreeform(LayoutKind kind) => kind is LayoutKind.Circle or LayoutKind.Heart;
 
     public static IReadOnlyDictionary<string, Spot> Arrange(LayoutKind kind, IEnumerable<DesktopIcon> icons, Grid grid) => Arrange(kind, icons, [grid]);
 
     /// <param name="screens">The monitors to use, from left to right.</param>
-    /// <param name="main">Which of them is Windows' main display.</param>
-    public static IReadOnlyDictionary<string, Spot> Arrange(LayoutKind kind, IEnumerable<DesktopIcon> icons, IReadOnlyList<Grid> screens, int main = 0)
+    /// <param name="main">Which of them is the main display.</param>
+    /// <param name="onGrid">True when the desktop cannot hold icons between its cells, so shapes are drawn on the grid.</param>
+    public static IReadOnlyDictionary<string, Spot> Arrange(LayoutKind kind, IEnumerable<DesktopIcon> icons, IReadOnlyList<Grid> screens, int main = 0, bool onGrid = false)
     {
         var (moving, pinned) = Sort(icons); if (moving.Count == 0) return new Dictionary<string, Spot>();
         var field = new Field(screens); var grid = screens[main]; var centre = Centre(screens.Count, main);
@@ -57,6 +58,7 @@ public static class Layouts
             LayoutKind.WideFrame => Frame(moving, field),
             _ => Columns(moving, grid),
         };
+        if (onGrid && IsFreeform(kind)) return field.Settle(moving, wanted.Select(grid.Snap).ToList(), pinned);
         var placed = field.Settle(moving, wanted, pinned);
         if (placed.Count == moving.Count || !IsFreeform(kind)) return placed;
         // A crowded shape wastes the space between cells. Snapping it to the grid makes room for everyone.

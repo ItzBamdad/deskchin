@@ -20,7 +20,7 @@ public sealed record DesktopIcon(string Id, string Name, string Path, IconKind K
 public readonly record struct Spot(int X, int Y);
 
 /// <summary>
-/// The grid Explorer uses on one monitor. Each cell is CellWidth x CellHeight;
+/// The grid the desktop uses on one monitor. Each cell is CellWidth x CellHeight;
 /// an icon's picture sits OffsetX, OffsetY inside its cell.
 /// </summary>
 public sealed record Grid(int Left, int Top, int Width, int Height, int CellWidth, int CellHeight, int OffsetX, int OffsetY)
@@ -37,9 +37,11 @@ public sealed record Grid(int Left, int Top, int Width, int Height, int CellWidt
 
     public bool Overlap(Spot a, Spot b) => Math.Abs(a.X - b.X) < CellWidth && Math.Abs(a.Y - b.Y) < CellHeight;
 
-    public Spot Snap(Spot s) => At(
+    /// <summary>The cell a picture at this position belongs to.</summary>
+    public (int Column, int Row) CellOf(Spot s) => (
         Math.Clamp((int)Math.Round((s.X - OffsetX - Left) / (double)CellWidth), 0, Columns - 1),
         Math.Clamp((int)Math.Round((s.Y - OffsetY - Top) / (double)CellHeight), 0, Rows - 1));
+    public Spot Snap(Spot s) { var (c, r) = CellOf(s); return At(c, r); }
 
     public Spot Clamp(double x, double y) => new(
         (int)Math.Round(Math.Clamp(x, Left + OffsetX, Math.Max(Left, Left + Width - CellWidth) + OffsetX)),

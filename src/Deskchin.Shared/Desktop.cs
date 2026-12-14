@@ -23,6 +23,8 @@ public sealed record DesktopState(IReadOnlyList<DesktopIcon> Icons, IReadOnlyLis
 
     /// <summary>Display scaling, 1.5 for 150 %.</summary>
     public double Scale { get; init; } = 1;
+    /// <summary>This desktop only ever shows icons on its own grid, so nothing can sit between two cells.</summary>
+    public bool FixedGrid { get; init; }
     public bool AutoArrange => (Flags & AutoArrangeFlag) != 0;
     public bool SnapToGrid => (Flags & SnapFlag) != 0;
     public int MainScreen => Math.Max(0, Screens.ToList().FindIndex(s => s.Main));
@@ -35,7 +37,16 @@ public sealed record ChangeResult(int Done, int Refused, int Skipped);
 
 /// <summary>The desktop cannot be read or changed right now, with the reason in the user's terms.</summary>
 public sealed class DesktopException(Trouble why, string details = "") : Exception(details) { public Trouble Why { get; } = why; }
-public enum Trouble { NotShown, NoPermission, NoIcons, Unknown }
+public enum Trouble
+{
+    /// <summary>The program that draws the desktop is not answering.</summary>
+    NotShown,
+    /// <summary>The system did not let Deskchin near the desktop.</summary>
+    NoPermission,
+    /// <summary>This desktop does not show icons at all.</summary>
+    NoIcons,
+    Unknown,
+}
 
 /// <summary>One operating system's desktop. Everything above this line is the same on Windows, macOS and Linux.</summary>
 public interface IDesktop

@@ -2,10 +2,16 @@ using Deskchin.Core;
 using Deskchin.Render;
 namespace Deskchin.Shared;
 
+/// <summary>The desktops Deskchin knows. A few sentences name the one it is running on.</summary>
+public enum Os { Windows, Mac, Gnome, Kde }
+
 /// <summary>Every word in the interface, in both languages. Button names follow the brand guide and never change.</summary>
 public static class Text
 {
     public static bool Fa { get; set; }
+    public static Os On { get; set; }
+    /// <summary>Who moves the icons, as the subject of a sentence.</summary>
+    static string Mover => On switch { Os.Mac => T("Finder", "فایندر"), Os.Gnome => T("Ubuntu", "اوبونتو"), Os.Kde => "KDE", _ => T("Windows", "ویندوز") };
     static string T(string en, string fa) => Fa ? fa : en;
     /// <summary>Persian digits in Persian, Latin digits in English.</summary>
     public static string N(int n) => Fa ? string.Concat(n.ToString().Select(c => char.IsDigit(c) ? (char)('۰' + c - '0') : c)) : n.ToString();
@@ -46,19 +52,30 @@ public static class Text
         if (taskbar) s += " " + T("Your desktop icons are as small as the taskbar's, so the taskbar shows the new look too.", "آیکون‌های دسکتاپت هم‌اندازه‌ی تسک‌بارن، پس توی تسک‌بار هم همین شکلی دیده می‌شن.");
         return s;
     }
-    public static string AutoArrangeNote => T("Windows is set to auto arrange icons. Deskchin turns that off, and Put back turns it on again.", "ویندوز روی چیدن خودکار آیکون‌هاست. دسک‌چین خاموشش می‌کنه و «برگردون» دوباره روشنش می‌کنه.");
-    public static string SnapNote => T("This shape sits between grid lines, so “Align icons to grid” gets turned off. Put back turns it on again.", "این شکل بین خط‌های شبکه می‌افته، پس «تراز با شبکه»‌ی ویندوز خاموش می‌شه. «برگردون» دوباره روشنش می‌کنه.");
+    public static string AutoArrangeNote => On != Os.Windows ? T($"{Mover} is keeping your icons sorted by itself. Deskchin turns that off, and Put back turns it on again.", $"{Mover} آیکون‌ها رو خودش مرتب نگه می‌داره. دسک‌چین خاموشش می‌کنه و «برگردون» دوباره روشنش می‌کنه.") : T("Windows is set to auto arrange icons. Deskchin turns that off, and Put back turns it on again.", "ویندوز روی چیدن خودکار آیکون‌هاست. دسک‌چین خاموشش می‌کنه و «برگردون» دوباره روشنش می‌کنه.");
+    /// <param name="fixedGrid">True on desktops where an icon cannot leave the grid.</param>
+    public static string SnapNote(bool fixedGrid) => fixedGrid ? T($"{Mover} only allows icons on its grid, so this shape comes out a little stepped.", $"{Mover} فقط روی شبکه‌ی خودش آیکون می‌ذاره، پس این شکل یه کم پله‌پله درمیاد.")
+        : On == Os.Mac ? T("This shape sits between grid lines, so Finder’s “Snap to Grid” gets turned off. Put back turns it on again.", "این شکل بین خط‌های شبکه می‌افته، پس «Snap to Grid» فایندر خاموش می‌شه. «برگردون» دوباره روشنش می‌کنه.") : T("This shape sits between grid lines, so “Align icons to grid” gets turned off. Put back turns it on again.", "این شکل بین خط‌های شبکه می‌افته، پس «تراز با شبکه»‌ی ویندوز خاموش می‌شه. «برگردون» دوباره روشنش می‌کنه.");
 
     public static string Working => T("Arranging…", "دارم می‌چینم…");
     public static string Drawing => T("Drawing icons…", "دارم آیکون‌ها رو می‌کشم…");
-    public static string Done(int moved, int stuck) => T($"{Icons(moved)} arranged.", $"{N(moved)} آیکون چیده شد.") + (stuck > 0 ? " " + T($"Windows did not move {stuck}.", $"ویندوز {N(stuck)} تا رو جابه‌جا نکرد.") : "");
+    public static string Done(int moved, int stuck) => T($"{Icons(moved)} arranged.", $"{N(moved)} آیکون چیده شد.") + (stuck > 0 ? " " + T($"{Mover} did not move {stuck}.", $"{Mover} {N(stuck)} تا رو جابه‌جا نکرد.") : "");
     public static string Drawn(int n) => T($"{Icons(n)} redrawn.", $"{N(n)} آیکون دوباره کشیده شد.");
     public static string Refused(int n) => T($"{Icons(n)} stayed as they were, because admin access was not given.", $"{N(n)} آیکون همون‌طور موند، چون اجازه‌ی ادمین داده نشد.");
     public static string Restored => T("Everything is back where it was.", "همه‌چی برگشت سر جاش.");
     public static string WallpaperChanged => T("Your wallpaper changed, so the icons no longer match it.", "والپیپرت عوض شده و آیکون‌ها دیگه بهش نمی‌خورن.");
     public static string ThemeChanged(IconLook now) => T($"Your desktop icons are still {(now == IconLook.Glass ? "Graphite" : "Glass")}.", $"آیکون‌های دسکتاپت هنوز {(now == IconLook.Glass ? "گرافیتی" : "شیشه‌ای")} هستن.");
-    public static string NoDesktop => T("Windows is not showing the desktop right now. Wait for the taskbar to come back, then try again.", "ویندوز الان دسکتاپ رو نشون نمی‌ده. صبر کن تسک‌بار برگرده، بعد دوباره امتحان کن.");
-    public static string Failed(string why) => T($"That did not work, and your saved layout is safe. Windows said: {why}", $"نشد، ولی چیدمان ذخیره‌شده‌ت سر جاشه. ویندوز گفت: {why}");
+    public static string NoDesktop(Trouble why) => (On, why) switch
+    {
+        (Os.Mac, Trouble.NoPermission) => T("macOS did not let Deskchin talk to Finder. Open System Settings, then Privacy & Security, then Automation, and turn on Finder under Deskchin. Then try again.", "مک به دسک‌چین اجازه نداد با فایندر کار کنه. برو توی System Settings، بعد Privacy & Security، بعد Automation و زیر اسم Deskchin گزینه‌ی Finder رو روشن کن. بعد دوباره امتحان کن."),
+        (Os.Mac, _) => T("Finder is not answering right now. Wait for your desktop icons to come back, then try again.", "فایندر الان جواب نمی‌ده. صبر کن آیکون‌های دسکتاپ برگردن، بعد دوباره امتحان کن."),
+        (Os.Gnome, Trouble.NoIcons) => T("This desktop is not showing icons that Deskchin can move. Deskchin works with Ubuntu’s own desktop, with the Desktop Icons NG extension turned on, and with KDE Plasma.", "این دسکتاپ آیکونی نشون نمی‌ده که دسک‌چین بتونه جابه‌جا کنه. دسک‌چین با دسکتاپ خود اوبونتو کار می‌کنه، وقتی افزونه‌ی Desktop Icons NG روشن باشه، و با KDE Plasma."),
+        (Os.Kde, Trouble.NoIcons) => T("Your KDE desktop is set not to show icons. Right-click the desktop, open its settings, set Layout to Folder View, then try again.", "دسکتاپ KDE روی حالتیه که آیکون نشون نمی‌ده. روی دسکتاپ راست‌کلیک کن، تنظیماتش رو باز کن و Layout رو بذار روی Folder View، بعد دوباره امتحان کن."),
+        (Os.Gnome or Os.Kde, _) => T("Your desktop is not answering right now. Wait a moment, then try again.", "دسکتاپت الان جواب نمی‌ده. یه لحظه صبر کن، بعد دوباره امتحان کن."),
+        _ => NoWindowsDesktop,
+    };
+    static string NoWindowsDesktop => T("Windows is not showing the desktop right now. Wait for the taskbar to come back, then try again.", "ویندوز الان دسکتاپ رو نشون نمی‌ده. صبر کن تسک‌بار برگرده، بعد دوباره امتحان کن.");
+    public static string Failed(string why) => T($"That did not work, and your saved layout is safe. {Mover} said: {why}", $"نشد، ولی چیدمان ذخیره‌شده‌ت سر جاشه. {Mover} گفت: {why}");
 
     /// <param name="screens">Some layouts mean something slightly different on two monitors and on three.</param>
     public static (string Name, string Note) Layout(LayoutKind k, int screens) => k switch
@@ -69,7 +86,7 @@ public static class Text
         LayoutKind.Groups => (T("Groups", "دسته‌ای"), T("Each group in its own block", "هر دسته توی بلوک خودش")),
         LayoutKind.Zones => (T("Four zones", "چهار ناحیه"), T("A corner for each kind of work", "هر گوشه‌ی صفحه برای یه کار")),
         LayoutKind.Minimal => (T("Minimal", "مینیمال"), T("A few neat rows in the middle", "چند ردیف جمع‌وجور وسط صفحه")),
-        LayoutKind.Dock => (T("Dock", "داک"), T("Along the bottom, by the taskbar", "پایین صفحه، کنار تسک‌بار")),
+        LayoutKind.Dock => (T("Dock", "داک"), On switch { Os.Mac => T("Along the bottom, above the Dock", "پایین صفحه، بالای داک مک"), Os.Gnome => T("Along the bottom of the screen", "پایین صفحه"), Os.Kde => T("Along the bottom, by the panel", "پایین صفحه، کنار پنل"), _ => T("Along the bottom, by the taskbar", "پایین صفحه، کنار تسک‌بار") }),
         LayoutKind.Frame => (T("Frame", "قاب"), T("Around the edge, wallpaper in view", "دور تا دور، والپیپر وسط باز")),
         LayoutKind.Circle => (T("Circle", "دایره"), T("One ring in the middle", "یه حلقه وسط صفحه")),
         LayoutKind.Heart => (T("Heart", "قلب"), T("For when you feel like it", "برای وقتی که دلت خواست")),
