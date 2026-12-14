@@ -42,6 +42,23 @@
 - مدل‌های دو و سه مانیتوره رو با یه مانیتور هم می‌تونی ببینی. وقتی بقیه رو وصل کردی می‌تونی بچینی.
 - پشتیبانی از چند مانیتور تازه‌ست. تست خودکار داره، ولی هنوز روی سیستم‌های واقعی زیادی امتحان نشده. اگه مشکلی دیدی [خبر بده](https://github.com/ItzBamdad/deskchin/issues).
 
+## اینستالر
+
+اینستالر ویندوز نه دسترسی ادمین می‌خواد، نه اینترنت. فارسی و انگلیسی بلده: هر دکمه‌ای رو بزنی، زبان همون می‌شه.
+
+| فایل | برای |
+|---|---|
+| `Deskchin-0.1.0-windows.exe` | همه‌ی سیستم‌ها. خودش نسخه‌ی درست رو انتخاب می‌کنه. |
+| `Deskchin-0.1.0-windows-x64.exe` | بیشتر سیستم‌ها (اینتل و AMD شصت‌وچهار بیتی) |
+| `Deskchin-0.1.0-windows-arm64.exe` | سیستم‌های اسنپدراگون و پردازنده‌های ARM |
+| `Deskchin-0.1.0-windows-x86.exe` | ویندوز ۱۰ سی‌ودو بیتی |
+
+- فایل‌ها هنوز امضا ندارن، پس ممکنه ویندوز پیام «Windows protected your PC» بده. **More info** و بعد **Run anyway** رو بزن.
+- برای حذف، از تنظیمات ویندوز برو توی بخش Apps. اول آیکون‌هایی که ظاهرشون عوض شده به شکل اصلی برمی‌گردن.
+- برای اسکریپت‌ها: `--silent`، `--lang=fa` یا `--lang=en`، `--dir="C:\Some folder\Deskchin"` و `--no-desktop-icon`.
+
+برای ساختن فایل‌ها `powershell -File packaging\windows.ps1` رو بزن. توی پوشه‌ی `dist` ساخته می‌شن.
+
 ## ساختن برنامه
 
 روی ویندوز به [‎.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) نیاز داری.
@@ -61,6 +78,7 @@ dotnet test --filter "Needs!=Desktop"
 | [`src/Deskchin.Render`](src/Deskchin.Render) | کشیدن آیکون‌های شیشه‌ای و گرافیتی |
 | [`src/Deskchin.Shell`](src/Deskchin.Shell) | ارتباط با ویندوز |
 | [`src/Deskchin.App`](src/Deskchin.App) | رابط کاربری |
+| [`src/Deskchin.Setup`](src/Deskchin.Setup) | اینستالر ویندوز |
 | [`brand/`](brand/README.fa.md) | لوگو، رنگ، فونت و لحن |
 | [`docs/`](docs/superpowers/specs/2026-12-14-deskchin-design.md) | طرح برنامه (انگلیسی) |
 | [`spikes/`](spikes/icon-themes) | آزمایش رندر آیکون |

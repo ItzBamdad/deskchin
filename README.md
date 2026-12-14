@@ -40,6 +40,23 @@ Windows 10 (1809 or later) or Windows 11.
 - You can look at two- and three-monitor layouts with one monitor connected, and arrange once the others are plugged in.
 - Support for several monitors is new. It is covered by automatic tests but has not been tried on many real setups, so [reports](https://github.com/ItzBamdad/deskchin/issues) are welcome.
 
+## Installer
+
+The Windows installer needs no admin rights and no internet. It speaks Persian and English: the button you press sets the language.
+
+| File | For |
+|---|---|
+| `Deskchin-0.1.0-windows.exe` | Every PC. It picks the right build by itself. |
+| `Deskchin-0.1.0-windows-x64.exe` | Most PCs (64-bit Intel and AMD) |
+| `Deskchin-0.1.0-windows-arm64.exe` | PCs with a Snapdragon or another ARM processor |
+| `Deskchin-0.1.0-windows-x86.exe` | 32-bit Windows 10 |
+
+- The files are not signed yet, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
+- Remove it from Windows Settings, under Apps. Icons it redrew get their own look back first.
+- For scripts: `--silent`, `--lang=en` or `--lang=fa`, `--dir="C:\Some folder\Deskchin"`, `--no-desktop-icon`.
+
+To make the files yourself, run `powershell -File packaging\windows.ps1`. They land in `dist`.
+
 ## Build it
 
 You need the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) on Windows.
@@ -59,6 +76,7 @@ Settings, saved layouts and original icons are kept in `%LOCALAPPDATA%\Deskchin`
 | [`src/Deskchin.Render`](src/Deskchin.Render) | Glass and Graphite icon drawing |
 | [`src/Deskchin.Shell`](src/Deskchin.Shell) | Everything that talks to Windows |
 | [`src/Deskchin.App`](src/Deskchin.App) | The interface |
+| [`src/Deskchin.Setup`](src/Deskchin.Setup) | The Windows installer |
 | [`brand/`](brand/README.md) | Logo, colours, type, voice |
 | [`docs/`](docs/superpowers/specs/2026-12-14-deskchin-design.md) | Design of the app |
 | [`spikes/`](spikes/icon-themes) | The icon rendering experiment |

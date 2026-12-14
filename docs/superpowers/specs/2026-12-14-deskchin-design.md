@@ -35,6 +35,10 @@ Moving an icon without a preview. Changing icons with no way back. Sending anyth
 
 .NET 8, C#, WPF. *(builder's call: the SDK is installed, WPF handles right-to-left text and custom drawing well)*
 
+## Windows installer
+
+`Deskchin.Setup` is a .NET Framework 4.7.2 program, because every supported Windows already has that, on any processor. The builds sit behind the end of the program file, packed with Windows' own LZMS, with a checksum for each. It installs for one user, keeps a list of the files it wrote and removes only those. An update is unpacked and checked beside the old version before it takes its place. The uninstaller is the same program without builds in it; it first runs `Deskchin.exe --put-icons-back`. The window is black only, like the social media kit, and its row of icons is the progress bar.
+
 ## Classifier
 Each icon gets one category: system, browser, AI, social and chat, office, coding, engineering, creative, music and video, games, tools, folders, documents, pictures, recordings, project files, archives, other files, other. Evidence, strongest first: system item, file type, executable name, Start menu path and publisher, words in the name. 
 
