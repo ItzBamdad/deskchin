@@ -16,7 +16,8 @@ public sealed class ShellTests : IDisposable
 
     static void Sta(Action act) { Exception? error = null; var t = new Thread(() => { try { act(); } catch (Exception e) { error = e; } }); t.SetApartmentState(ApartmentState.STA); t.Start(); t.Join(); if (error is not null) throw new Xunit.Sdk.XunitException(error.ToString()); }
     static Picture Red(int n) { var px = new byte[n * n * 4]; for (var i = 0; i < px.Length; i += 4) { px[i + 2] = 255; px[i + 3] = 255; } return new(n, n, px); }
-    static byte[] RedIcon(DesktopIcon _, Picture __) => IcoFile.Write([Red(48), Red(256)]);
+    static Func<int, Picture> RedIcon(DesktopIcon _, Picture __) => Red;
+    static readonly IconSizes Usual = IconSizes.For(48, 1);
     static bool IsRed(Picture p) { var i = (p.Height / 2 * p.Width + p.Width / 2) * 4; return p.Bgra[i + 2] > 240 && p.Bgra[i] < 15 && p.Bgra[i + 1] < 15; }
     DesktopIcon Link(string name) { var p = Path.Combine(_dir, name); Shortcut.Create(p, Notepad); return new(p, name, p, IconKind.Shortcut, 0, 0, Notepad); }
     DesktopIcon Url(string name, string extra) { var p = Path.Combine(_dir, name); File.WriteAllText(p, "[InternetShortcut]\r\nURL=steam://rungameid/1\r\n" + extra); return new(p, name, p, IconKind.Shortcut, 0, 0, "steam://rungameid/1"); }
@@ -26,28 +27,37 @@ public sealed class ShellTests : IDisposable
     [Fact] public void Shortcut_icons_change_and_come_back() => Sta(() =>
     {
         var plain = Link("نوت‌پد تست.lnk"); var custom = Link("custom.lnk"); Shortcut.SetIcon(custom.Path, @"C:\Windows\System32\shell32.dll,-16"); var url = Url("game.url", "IconFile=C:\\x\\g.ico\r\nIconIndex=3\r\n"); var bare = Url("bare.url", "");
-        DesktopIcon[] all = [plain, custom, url, bare]; var before = all.Select(i => Shortcut.Icon(i.Path)).ToList(); var art = DesktopView.Artwork(plain.Path)!;
+        DesktopIcon[] all = [plain, custom, url, bare]; var before = all.Select(i => Shortcut.Icon(i.Path)).ToList(); var art = DesktopView.Artwork(plain.Path)!; var small = DesktopView.Artwork(plain.Path, 32)!;
         Assert.Equal(["", @"C:\Windows\System32\shell32.dll,-16", @"C:\x\g.ico,3", ""], before);
 
-        var r = Changer().Apply(all, RedIcon, Never); Assert.Equal(new ChangeResult(4, 0, 0), r);
-        Assert.True(IsRed(DesktopView.Artwork(plain.Path)!)); Assert.Equal(Notepad, Shortcut.Target(plain.Path), ignoreCase: true); Assert.Equal("steam://rungameid/1", Shortcut.Target(url.Path));
+        var r = Changer().Apply(all, Usual, RedIcon, Never); Assert.Equal(new ChangeResult(4, 0, 0), r);
+        Assert.True(IsRed(DesktopView.Artwork(plain.Path, 48)!));
+        foreach (var n in new[] { 16, 32, 256 }) Assert.False(IsRed(DesktopView.Artwork(plain.Path, n)!), $"{n} px leaks to the taskbar or Start"); Assert.All(small.Bgra.Zip(DesktopView.Artwork(plain.Path, 32)!.Bgra), p => Assert.InRange(p.First - p.Second, -2, 2));
+        Assert.Equal(Notepad, Shortcut.Target(plain.Path), ignoreCase: true); Assert.Equal("steam://rungameid/1", Shortcut.Target(url.Path));
         Assert.Equal(art.Bgra, Changer().Original(plain.Path)!.Bgra);                                    // the artwork survives, so a redraw starts from the real icon
 
-        Assert.Equal(4, Changer().Apply(all, RedIcon, Never).Done); Assert.Equal(4, Directory.GetFiles(Path.Combine(_dir, "data", "icons"), "*.ico").Length);   // a second run leaves no litter
+        Assert.Equal(4, Changer().Apply(all, Usual, RedIcon, Never).Done); Assert.Equal(4, Directory.GetFiles(Path.Combine(_dir, "data", "icons"), "*.ico").Length);   // a second run leaves no litter
         var again = Changer(); Assert.Equal(new ChangeResult(4, 0, 0), again.Restore(Never)); Assert.False(again.Any);
         Assert.Equal(before, all.Select(i => Shortcut.Icon(i.Path))); Assert.Equal(art.Bgra, DesktopView.Artwork(plain.Path)!.Bgra); Assert.Empty(Directory.GetFiles(Path.Combine(_dir, "data", "icons")));
     });
 
+    [Theory, InlineData(48, 1.0, 48, 32), InlineData(96, 1.0, 256, 48), InlineData(72, 1.5, 72, 48), InlineData(60, 1.25, 60, 40), InlineData(32, 1.0, 32, 16), InlineData(256, 1.0, 256, 48)]
+    public void Only_the_desktops_own_size_is_redrawn(int desktop, double scale, int redrawn, int original)
+    {
+        var s = IconSizes.For(desktop, scale); Assert.Contains(redrawn, s.Redrawn); Assert.Contains(desktop, s.Redrawn); Assert.Contains(original, s.Original); Assert.Empty(s.Redrawn.Intersect(s.Original));
+        Assert.Equal(desktop > 32 * scale, s.Original.Contains((int)(32 * scale)));                         // the taskbar's size
+    }
+
     [Fact] public void An_icon_someone_else_changed_later_is_left_to_them() => Sta(() =>
     {
-        var i = Link("a.lnk"); Changer().Apply([i], RedIcon, Never); Shortcut.SetIcon(i.Path, @"C:\Windows\System32\shell32.dll,-16");
+        var i = Link("a.lnk"); Changer().Apply([i], Usual, RedIcon, Never); Shortcut.SetIcon(i.Path, @"C:\Windows\System32\shell32.dll,-16");
         var c = Changer(); Assert.False(IsRed(c.Original(i.Path)!)); c.Restore(Never); Assert.Equal(@"C:\Windows\System32\shell32.dll,-16", Shortcut.Icon(i.Path)); Assert.False(c.Any);
     });
 
     [Fact] public void Files_and_folders_are_skipped() => Sta(() =>
     {
         var f = Path.Combine(_dir, "note.txt"); File.WriteAllText(f, "hi");
-        Assert.Equal(new ChangeResult(0, 0, 2), Changer().Apply([new(f, "note", f, IconKind.File, 0, 0), new(_dir, "d", _dir, IconKind.Folder, 0, 0)], RedIcon, Never)); Assert.Equal("hi", File.ReadAllText(f));
+        Assert.Equal(new ChangeResult(0, 0, 2), Changer().Apply([new(f, "note", f, IconKind.File, 0, 0), new(_dir, "d", _dir, IconKind.Folder, 0, 0)], Usual, RedIcon, Never)); Assert.Equal("hi", File.ReadAllText(f));
     });
 
     [Fact] public void Admin_helper_touches_only_shortcuts_directly_on_the_desktop_it_is_given() => Sta(() =>
@@ -64,10 +74,10 @@ public sealed class ShellTests : IDisposable
         {
             const string id = "{645FF040-5081-101B-9F08-00AA002F954E}"; string K(string n) => TestKey + id + @"\DefaultIcon|" + n; const string empty = @"%SystemRoot%\System32\imageres.dll,-55", full = @"%SystemRoot%\System32\imageres.dll,-54";
             SystemIcon.Set(K("empty"), empty); SystemIcon.Set(K("full"), full); SystemIcon.Set(K(""), full); var bin = new DesktopIcon("::" + id, "bin", "::" + id, IconKind.System, 0, 0); var drawn = new List<int>();
-            byte[] Draw(DesktopIcon i, Picture p) { drawn.Add(p.Bgra.Sum(b => b)); return RedIcon(i, p); }
-            Assert.Equal(1, Changer().Apply([bin], Draw, Never).Done); var now = SystemIcon.Read(id); Assert.Equal(now[K("full")], now[K("")]); Assert.NotEqual(now[K("empty")], now[K("full")]); Assert.Equal(2, drawn.Distinct().Count());
+            Func<int, Picture> Draw(DesktopIcon i, Picture p) { drawn.Add(p.Bgra.Sum(b => b)); return RedIcon(i, p); }
+            Assert.Equal(1, Changer().Apply([bin], Usual, Draw, Never).Done); var now = SystemIcon.Read(id); Assert.Equal(now[K("full")], now[K("")]); Assert.NotEqual(now[K("empty")], now[K("full")]); Assert.Equal(2, drawn.Distinct().Count());
             SystemIcon.Set(K(""), now[K("empty")]);                                                      // Windows does this when the bin is emptied
-            Changer().Apply([bin], Draw, Never); now = SystemIcon.Read(id); Assert.Equal(now[K("empty")], now[K("")]);
+            Changer().Apply([bin], Usual, Draw, Never); now = SystemIcon.Read(id); Assert.Equal(now[K("empty")], now[K("")]);
             Changer().Restore(Never); now = SystemIcon.Read(id); Assert.Equal((empty, full), (now[K("empty")], now[K("full")])); Assert.Equal(empty, now[K("")]);
         }
         finally { SystemIcon.Root = saved; }

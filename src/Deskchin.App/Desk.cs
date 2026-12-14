@@ -88,10 +88,9 @@ sealed class Desk(Settings settings)
     public async Task<ChangeResult> Draw(IconLook look)
     {
         Refresh(); var icons = State.Icons; var screen = State.Screen; var size = State.IconSize; var back = _backdrop!;
-        var sizes = new[] { 16, 20, 24, 32, 40, 48, 64, 96, 128, 256, size }.Distinct().Where(s => s <= 256).ToArray();
-        var result = await OnSta(() => _changer.Apply(icons, (icon, art) =>
+        var result = await OnSta(() => _changer.Apply(icons, IconSizes.For(size, State.Scale), (icon, art) =>
         {
-            var symbol = Symbol.From(art); return IcoFile.Write(sizes.Select(n => Glass.Tile(symbol, n, look, back, icon.X - screen.Left, icon.Y - screen.Top, size)));
+            var symbol = Symbol.From(art); return n => Glass.Tile(symbol, n, look, back, icon.X - screen.Left, icon.Y - screen.Top, size);
         }, IconChanger.AskWindows));
         Drew(_changer.Any ? look : null); return result;
     }

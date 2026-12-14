@@ -7,6 +7,8 @@ namespace Deskchin.Shell;
 /// <summary>What the desktop looked like at one moment. Icons on other monitors are listed apart, because Deskchin leaves them alone.</summary>
 public sealed record DesktopState(IReadOnlyList<DesktopIcon> Icons, IReadOnlyList<DesktopIcon> Elsewhere, Grid Grid, Area Screen, int IconSize, uint Flags)
 {
+    /// <summary>Display scaling, 1.5 for 150 %.</summary>
+    public double Scale { get; init; } = 1;
     public bool AutoArrange => (Flags & DesktopView.AutoArrangeFlag) != 0;
     public bool SnapToGrid => (Flags & DesktopView.SnapFlag) != 0;
 }
@@ -64,7 +66,7 @@ public static class DesktopView
         // Windows may report the size before display scaling. The indent shows the real one.
         var scaled = iconSize * Native.GetDpiForSystem() / 96; if (Math.Abs(cw - 2 * ox - scaled) < Math.Abs(cw - 2 * ox - iconSize)) iconSize = scaled;
         var grid = new Grid(left, top, info.Work.Right - info.Work.Left, info.Work.Bottom - info.Work.Top, cw, ch, ox, oy);
-        return new(here, elsewhere, grid, screen, iconSize, flags);
+        return new(here, elsewhere, grid, screen, iconSize, flags) { Scale = Native.GetDpiForSystem() / 96.0 };
     }
 
     static IconKind KindOf(string path, bool isFolder)
@@ -162,10 +164,10 @@ public static class DesktopView
     }
 
     /// <summary>Artwork straight from a resource such as "imageres.dll,-55".</summary>
-    internal static Picture? Extract(string location)
+    internal static Picture? Extract(string location, int size = 256)
     {
         var (file, index) = Shortcut.Split(Environment.ExpandEnvironmentVariables(location));
-        if (Native.SHDefExtractIconW(file, index, 0, out var icon, IntPtr.Zero, 256) != 0 || icon == IntPtr.Zero) return null;
+        if (Native.SHDefExtractIconW(file, index, 0, out var icon, IntPtr.Zero, (uint)size) != 0 || icon == IntPtr.Zero) return null;
         try
         {
             if (!Native.GetIconInfo(icon, out var info)) return null;

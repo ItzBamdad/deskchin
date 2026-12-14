@@ -22,6 +22,16 @@ public sealed record Picture(int Width, int Height, byte[] Bgra)
                 if (o[i + 3] is > 0 and < 255 and var a) for (var c = 0; c < 3; c++) o[i + c] = (byte)Math.Min(255, (o[i + c] * 255 + a / 2) / a);
         return new(width, height, o);
     }
+
+    public Picture Resize(int width, int height)
+    {
+        if (width == Width && height == Height) return this;
+        var px = new float[Bgra.Length];                                                             // premultiplied, or see-through pixels would tint the edges
+        for (var i = 0; i < px.Length; i += 4) { var a = Bgra[i + 3] / 255f; for (var c = 0; c < 3; c++) px[i + c] = Bgra[i + c] * a; px[i + 3] = Bgra[i + 3]; }
+        var r = Pixels.Resize(px, Width, Height, 4, width, height); var o = new byte[r.Length];
+        for (var i = 0; i < r.Length; i += 4) { var a = Math.Clamp(r[i + 3], 0, 255); o[i + 3] = (byte)(a + .5f); if (a > .5f) for (var c = 0; c < 3; c++) o[i + c] = (byte)Math.Clamp(r[i + c] * 255 / a + .5f, 0, 255); }
+        return new(width, height, o);
+    }
 }
 
 static class Pixels

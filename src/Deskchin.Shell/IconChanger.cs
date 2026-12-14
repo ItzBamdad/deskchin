@@ -57,13 +57,26 @@ public sealed class IconChanger
     public Picture? Original(string path)
     {
         if (!_changed.TryGetValue(path, out var c) || !File.Exists(ArtFile(path)) || c.Values is null && !IsOurs(c)) return DesktopView.Artwork(path);
-        var b = File.ReadAllBytes(ArtFile(path)); return new(BitConverter.ToInt32(b, 0), BitConverter.ToInt32(b, 4), b[8..]);
+        return Kept(path)[0];
     }
 
-    void KeepArt(string path, Picture p)
+    /// <summary>The kept artwork: the big picture first, then the sizes the rest of Windows uses.</summary>
+    List<Picture> Kept(string path)
     {
-        Directory.CreateDirectory(_folder); File.WriteAllBytes(ArtFile(path), [.. BitConverter.GetBytes(p.Width), .. BitConverter.GetBytes(p.Height), .. p.Bgra]);
+        var b = File.ReadAllBytes(ArtFile(path)); var all = new List<Picture>();
+        for (var at = 0; at + 8 <= b.Length;) { int w = BitConverter.ToInt32(b, at), h = BitConverter.ToInt32(b, at + 4), end = at + 8 + w * h * 4; all.Add(new(w, h, b[(at + 8)..end])); at = end; }
+        return all;
     }
+
+    void KeepArt(string path, Picture big, IEnumerable<Picture?> others)
+    {
+        Directory.CreateDirectory(_folder); using var f = new BinaryWriter(File.Create(ArtFile(path)));
+        foreach (var p in others.OfType<Picture>().Prepend(big)) { f.Write(p.Width); f.Write(p.Height); f.Write(p.Bgra); }
+    }
+
+    /// <summary>One .ico: the new look at the desktop's size, the original artwork at every other size.</summary>
+    static byte[] Mix(IconSizes sizes, Func<int, Picture> redraw, Picture big, IReadOnlyList<Picture> originals) =>
+        IcoFile.Write(sizes.Redrawn.Select(redraw).Concat(sizes.Original.Select(n => originals.FirstOrDefault(p => p.Width == n && p.Height == n) ?? big.Resize(n, n))).OrderBy(p => p.Width));
 
     void Remember(Changed c) { _changed[c.Path] = c; Save(); }
     void Save()
@@ -75,9 +88,9 @@ public sealed class IconChanger
     /// <summary>False when the shortcut is gone, or something else gave it another icon after we did.</summary>
     static bool IsOurs(Changed c) => File.Exists(c.Path) && string.Equals(Shortcut.Split(Shortcut.Icon(c.Path)).File, c.IconFile, StringComparison.OrdinalIgnoreCase);
 
-    /// <param name="draw">Turns original artwork into the bytes of a finished .ico for that icon.</param>
+    /// <param name="draw">Given an icon and its original artwork, returns what draws it in the new look at any size.</param>
     /// <param name="askAdmin">Runs the elevated helper with a job file; returns false when the user says no.</param>
-    public ChangeResult Apply(IReadOnlyList<DesktopIcon> icons, Func<DesktopIcon, Picture, byte[]> draw, Func<string, bool> askAdmin)
+    public ChangeResult Apply(IReadOnlyList<DesktopIcon> icons, IconSizes sizes, Func<DesktopIcon, Picture, Func<int, Picture>> draw, Func<string, bool> askAdmin)
     {
         int done = 0, skipped = 0; var forAdmin = new List<Job>();
         foreach (var icon in icons)
@@ -85,15 +98,15 @@ public sealed class IconChanger
             try
             {
                 if (!CanChange(icon) || Original(icon.Path) is not { } art) { skipped++; continue; }
-                if (SystemIcon.Id(icon.Path) is { } id) { ApplySystem(icon, id, art, draw); done++; continue; }
+                if (SystemIcon.Id(icon.Path) is { } id) { ApplySystem(icon, id, art, sizes, draw); done++; continue; }
 
                 _changed.TryGetValue(icon.Path, out var before); var ours = before is not null && IsOurs(before); var isProtected = IsProtected(icon.Path);
                 var folder = isProtected ? _shared : _folder; Directory.CreateDirectory(folder);
                 // Your own shortcuts get a new file name each time, so Explorer cannot show a stale picture. Shared ones keep theirs, so they ask for admin only once.
                 var file = isProtected ? Path.Combine(folder, Key(icon.Path) + ".ico") : Path.Combine(folder, $"{Key(icon.Path)}-{DateTime.UtcNow.Ticks:x}.ico");
                 var original = ours ? before!.Original : Shortcut.Icon(icon.Path);
-                if (!ours) { KeepArt(icon.Path, art); Remember(new(icon.Path, original, file)); }
-                File.WriteAllBytes(file, draw(icon, art));
+                if (!ours) { KeepArt(icon.Path, art, sizes.Original.Select(n => DesktopView.Artwork(icon.Path, n))); Remember(new(icon.Path, original, file)); }
+                File.WriteAllBytes(file, Mix(sizes, draw(icon, art), art, Kept(icon.Path)));
 
                 if (!isProtected) { Shortcut.SetIcon(icon.Path, file + ",0"); Remember(new(icon.Path, original, file)); if (before is not null && before.IconFile != file) Delete(before.IconFile); done++; }
                 else if (ours) { Native.SHUpdateImageW(file, 0, 0, Native.Shell_GetCachedImageIndexW(file, 0, 0)); Shortcut.Refresh(icon.Path); done++; }
@@ -132,14 +145,14 @@ public sealed class IconChanger
     static void Delete(string file) { if (file.Length > 0) Try(() => { File.Delete(file); return true; }); }
     static bool Try(Func<bool> act) { try { return act(); } catch (Exception e) when (e is IOException or UnauthorizedAccessException or COMException) { return false; } }
 
-    void ApplySystem(DesktopIcon icon, string id, Picture art, Func<DesktopIcon, Picture, byte[]> draw)
+    void ApplySystem(DesktopIcon icon, string id, Picture art, IconSizes sizes, Func<DesktopIcon, Picture, Func<int, Picture>> draw)
     {
         Directory.CreateDirectory(_folder); _changed.TryGetValue(icon.Path, out var before);
-        var original = before?.Values ?? SystemIcon.Read(id); if (before is null) { KeepArt(icon.Path, art); Remember(new(icon.Path, "", "") { Values = original }); }
+        var original = before?.Values ?? SystemIcon.Read(id); if (before is null) { KeepArt(icon.Path, art, []); Remember(new(icon.Path, "", "") { Values = original }); }
         var old = Directory.GetFiles(_folder, Key(icon.Path) + "-*.ico"); var stamp = DateTime.UtcNow.Ticks.ToString("x");
-        SystemIcon.Change(id, original, art, (state, picture) =>
+        SystemIcon.Change(id, original, art, (state, location, picture) =>
         {
-            var file = Path.Combine(_folder, $"{Key(icon.Path)}-{stamp}{state}.ico"); File.WriteAllBytes(file, draw(icon, picture)); return file + ",0";
+            var file = Path.Combine(_folder, $"{Key(icon.Path)}-{stamp}{state}.ico"); File.WriteAllBytes(file, Mix(sizes, draw(icon, picture), picture, location is null ? [] : sizes.Original.Select(n => DesktopView.Extract(location, n)).OfType<Picture>().ToList())); return file + ",0";
         });
         foreach (var f in old) Delete(f);
     }

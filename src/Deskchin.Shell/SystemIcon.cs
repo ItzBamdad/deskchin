@@ -17,16 +17,16 @@ static class SystemIcon
     /// <summary>Every value we may overwrite. A null means the value was not there.</summary>
     public static Dictionary<string, string?> Read(string id) => (id == Bin ? new[] { "empty", "full", "" } : [""]).ToDictionary(n => Key(id, n), n => Get(Key(id, n)));
 
-    /// <param name="write">Given a state ("empty", "full" or "") and its artwork, saves an icon and returns its location.</param>
-    public static void Change(string id, Dictionary<string, string?> original, Picture art, Func<string, Picture, string> write)
+    /// <param name="write">Given a state ("empty", "full" or ""), where its icon comes from and its artwork, saves an icon and returns its location.</param>
+    public static void Change(string id, Dictionary<string, string?> original, Picture art, Func<string, string?, Picture, string> write)
     {
-        if (id != Bin) { Set(Key(id, ""), write("", art)); Refresh(); return; }
+        if (id != Bin) { Set(Key(id, ""), write("", original[Key(id, "")], art)); Refresh(); return; }
         // The bin's default value is always a copy of "full" or "empty", whichever is showing now.
         var now = Get(Key(id, "")); var isFull = now is not null && (now == Get(Key(id, "full")) || now == original[Key(id, "full")]);
         foreach (var (state, fallback) in new[] { ("empty", -55), ("full", -54) })
         {
             var location = original[Key(id, state)] ?? $@"%SystemRoot%\System32\imageres.dll,{fallback}";
-            var icon = write(state, DesktopView.Extract(location) ?? art); Set(Key(id, state), icon);
+            var icon = write(state, location, DesktopView.Extract(location) ?? art); Set(Key(id, state), icon);
             if (state == "full" == isFull) Set(Key(id, ""), icon);
         }
         Refresh();
