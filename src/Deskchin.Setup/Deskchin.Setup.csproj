@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Windows installer. It uses .NET Framework because every Windows 10 and 11 already has it,
+       so one small program can start on any processor and then unpack the right Deskchin. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net472</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <AssemblyName>DeskchinSetup</AssemblyName>
+    <RootNamespace>Deskchin.Setup</RootNamespace>
+    <AssemblyTitle>Deskchin Setup</AssemblyTitle>
+    <Product>Deskchin</Product>
+    <Company>ItzBamdad</Company>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\brand\icons\deskchin-graphite.ico</ApplicationIcon>
+    <GenerateSupportedRuntime>false</GenerateSupportedRuntime>
+    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Deskchin.Setup.Tests" />
+    <Resource Include="..\..\assets\fonts\SpaceGrotesk-SemiBold.ttf;..\..\assets\fonts\Inter-Regular.ttf;..\..\assets\fonts\Inter-Medium.ttf;..\..\assets\fonts\Inter-SemiBold.ttf;..\..\assets\fonts\Vazirmatn-Variable.ttf" Link="Fonts\%(Filename)%(Extension)" />
+    <!-- Commercial, so not in this repository. Without it the Persian text uses Vazirmatn. -->
+    <Resource Include="..\..\brand\fonts\app\AnjomanMax-*.ttf" Exclude="..\..\brand\fonts\app\AnjomanMax-Black.ttf" Link="Fonts\%(Filename)%(Extension)" />
+    <Resource Include="..\..\brand\src\wordmark-*.paths;..\..\brand\icons\deskchin-graphite.ico" Link="Brand\%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

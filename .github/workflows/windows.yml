@@ -1,0 +1,40 @@
+# Builds the Windows installers, then installs, opens and removes Deskchin on real x64 and ARM64 machines.
+name: Windows installer
+on:
+  workflow_dispatch:
+  push: { branches: [windows-setup] }
+permissions: { contents: read }
+concurrency: { group: windows-installer, cancel-in-progress: true }
+env: { DOTNET_NOLOGO: "true", DOTNET_CLI_TELEMETRY_OPTOUT: "true" }
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 8.0.x }
+      - run: dotnet test tests/Deskchin.Setup.Tests --nologo
+      - run: powershell -NoProfile -ExecutionPolicy Bypass -File packaging\windows.ps1
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: dist/*.exe, retention-days: 7, compression-level: 0 }
+  try:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { on: windows-latest, file: "", expect: x64 }
+          - { on: windows-latest, file: -x86, expect: x86 }
+          - { on: windows-11-arm, file: "", expect: arm64 }
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: windows, path: dist }
+      - shell: powershell
+        run: tests\live\setup.ps1 -Setup "$PWD\dist\Deskchin-0.1.0-windows${{ matrix.file }}.exe" -Expect ${{ matrix.expect }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "seen-${{ matrix.expect }}", path: seen, retention-days: 7 }

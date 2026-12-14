@@ -25,6 +25,7 @@ public partial class App : Application
     {
         base.OnStartup(e);
         if (e.Args is ["--set-public-icons", var job]) { Shutdown(IconChanger.RunJob(job)); return; }       // the admin helper: no window, one job, done
+        if (e.Args is ["--put-icons-back"]) { var r = new WindowsDesktop(Settings.Folder).Icons.Restore(); Shutdown(r.Refused + r.Skipped == 0 ? 0 : 1); return; }       // the uninstaller asks for this
 
         _single = new Mutex(true, "Local\\ItzBamdad.Deskchin", out var first);
         if (!first) { ShowOther(); Shutdown(); return; }
