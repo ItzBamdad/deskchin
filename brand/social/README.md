@@ -2,7 +2,7 @@
 
 English | [فارسی](README.fa.md)
 
-![Deskchin](link-preview.png)
+![Deskchin](link-preview.jpg)
 
 Everything is black. English is on the left, Persian on the right, and the only light comes from the orange tile.
 
@@ -10,19 +10,19 @@ Everything is black. English is on the left, Persian on the right, and the only 
 
 | File | Use |
 |---|---|
-| `profile.png` | Profile picture for every network. It survives a round crop. |
+| `profile.jpg` | Profile picture for every network. It survives a round crop. |
 | `instagram/post-1 … post-9` | Nine ready posts (3:4). Post 9 goes up first and post 1 last, so the grid reads in order. |
-| `instagram/story-hello.png` | First story |
-| `instagram/*-blank.png` | Empty post, story and Reel cover for your own words |
-| `instagram/highlight-*.png` | Highlight covers, names below |
-| `youtube/banner.png` | Channel banner. The names stay inside the part every device shows. |
-| `youtube/watermark.png` | Video watermark |
-| `youtube/thumbnail-*.png` | First video cover, and an empty one |
-| `x/header.png` | X header |
-| `linkedin/page-cover.png` | LinkedIn Page cover |
-| `linkedin/personal-cover.png` | Cover for your own LinkedIn profile |
-| `facebook/cover.png` | Facebook Page cover |
-| `link-preview.png` | Picture shown with shared links |
+| `instagram/story-hello.jpg` | First story |
+| `instagram/*-blank.jpg` | Empty post, story and Reel cover for your own words |
+| `instagram/highlight-*.jpg` | Highlight covers, names below |
+| `youtube/banner.jpg` | Channel banner. The names stay inside the part every device shows. |
+| `youtube/watermark.jpg` | Video watermark |
+| `youtube/thumbnail-*.jpg` | First video cover, and an empty one |
+| `x/header.jpg` | X header |
+| `linkedin/page-cover.jpg` | LinkedIn Page cover |
+| `linkedin/personal-cover.jpg` | Cover for your own LinkedIn profile |
+| `facebook/cover.jpg` | Facebook Page cover |
+| `link-preview.jpg` | Picture shown with shared links |
 
 ## Bios
 
@@ -113,11 +113,11 @@ It opens for other people only after the repository is public.
 
 | Cover | Name |
 |---|---|
-| `highlight-about.png` | دسک‌چین | About |
-| `highlight-layouts.png` | مدل‌ها | Layouts |
-| `highlight-download.png` | دانلود | Download |
-| `highlight-help.png` | راهنما | Help |
-| `highlight-you.png` | دسکتاپ شما | Yours |
+| `highlight-about.jpg` | دسک‌چین | About |
+| `highlight-layouts.jpg` | مدل‌ها | Layouts |
+| `highlight-download.jpg` | دانلود | Download |
+| `highlight-help.jpg` | راهنما | Help |
+| `highlight-you.jpg` | دسکتاپ شما | Yours |
 
 ## Captions
 

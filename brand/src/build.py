@@ -28,6 +28,9 @@ def field(w,h,size,gap,cols,rows,ox,oy,flip=False,seed=7,hot=None):
             if is_hot: dx,dy,a=size*.10,-size*.34,14
             out+=f'<i class="t{" hot" if is_hot else ""}" style="left:{ox+c*(size+gap)+dx:.0f}px;top:{oy+r*(size+gap)+dy:.0f}px;width:{size}px;height:{size}px;transform:rotate({a:.0f}deg);z-index:{3 if is_hot else 1}"></i>'
     return out
+def save(im,f):
+    """Saves a picture small enough to load at once: WebP for the pages on GitHub, JPEG where a network wants one."""
+    im=im.convert("RGB"); im.save(f,"WEBP",quality=88,method=6) if f.suffix==".webp" else im.save(f,"JPEG",quality=90,subsampling=0,optimize=True,progressive=True)
 def icons():
     o=B/"icons"; o.mkdir(exist_ok=True)
     for t in THEMES:
@@ -45,8 +48,8 @@ def banner(theme,w,h,out,social=False):
 .e{{font:500 {27*z:.0f}px/1.4 Int;letter-spacing:-.015em;margin-top:{26*z:.0f}px}}.f{{font:{30*z:.0f}px/1.5 AMax;font-variation-settings:'wght' 600,'DOTS' 1;direction:rtl;text-align:right;margin-top:{10*z:.0f}px}}</style>
 <div class="sky {theme}">{orb}{tiles}<div class="c"><div><svg style="width:{ew*.52*z:.0f}px;height:{eh*.52*z:.0f}px;margin-top:{18*z:.0f}px" viewBox="0 0 {ew} {eh}">{en}</svg><p class="e">Every icon in its place.</p></div>
 <div style="display:flex;flex-direction:column;align-items:flex-end"><svg style="width:{fw*.46*z:.0f}px;height:{fh*.46*z:.0f}px" viewBox="0 0 {fw} {fh}">{fa}</svg><p class="f">هر آیکون، سر جاش.</p></div></div></div>'''
-    shot(html,out,w,h,1 if social else 2)
+    shot(html,out.with_suffix('.png'),w,h,1 if social else 2); save(Image.open(out.with_suffix('.png')),out); out.with_suffix('.png').unlink()
 if __name__=="__main__":
     marks.main(); icons(); (B/"github").mkdir(exist_ok=True)
-    for t in THEMES: banner(t,1280,440,B/"github"/f"readme-{t}.png")
-    banner("glass",1280,640,B/"github"/"social-preview.png",True)
+    for t in THEMES: banner(t,1280,440,B/"github"/f"readme-{t}.webp")
+    banner("glass",1280,640,B/"github"/"social-preview.jpg",True)

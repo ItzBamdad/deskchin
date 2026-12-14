@@ -39,4 +39,4 @@ h=int(sys.argv[1]) if len(sys.argv)>1 else 5000
 subprocess.run([CH,"--headless=new","--disable-gpu","--hide-scrollbars","--allow-file-access-from-files","--virtual-time-budget=5000",f"--user-data-dir={TMP}",f"--window-size=1440,{h}",f"--screenshot={B/'brand-book.png'}",(B/"brand-book.html").as_uri()],capture_output=True)
 im=Image.open(B/"brand-book.png").convert("RGB"); px=im.load(); y=im.height-1
 while y>0 and all(px[x,y]==px[0,im.height-1] for x in range(0,1440,60)): y-=1
-im.crop((0,0,1440,y+1)).save(B/"brand-book.png"); print(y+1)
+save(im.crop((0,0,1440,y+1)),B/"brand-book.webp"); (B/"brand-book.png").unlink(); print(y+1)

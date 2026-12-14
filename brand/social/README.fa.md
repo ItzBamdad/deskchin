@@ -4,7 +4,7 @@
 
 [English](README.md) | فارسی
 
-![دسک‌چین](link-preview.png)
+![دسک‌چین](link-preview.jpg)
 
 همه‌چی مشکیه. انگلیسی چپ، فارسی راست، و تنها نور از کاشی نارنجی میاد.
 
@@ -12,19 +12,19 @@
 
 | فایل | کاربرد |
 |---|---|
-| `profile.png` | عکس پروفایل همه‌ی شبکه‌ها. با برش گرد هم چیزی ازش کم نمی‌شه. |
+| `profile.jpg` | عکس پروفایل همه‌ی شبکه‌ها. با برش گرد هم چیزی ازش کم نمی‌شه. |
 | `instagram/post-1 … post-9` | نه پست آماده (۳:۴). از پست ۹ شروع کن و ۱ رو آخر بذار تا صفحه به ترتیب دیده بشه. |
-| `instagram/story-hello.png` | اولین استوری |
-| `instagram/*-blank.png` | پست، استوری و کاور ریلز خالی، برای متن خودت |
-| `instagram/highlight-*.png` | کاور هایلایت‌ها، اسم‌هاشون پایین هست |
-| `youtube/banner.png` | بنر کانال. اسم‌ها توی بخشی‌ان که همه‌ی دستگاه‌ها نشون می‌دن. |
-| `youtube/watermark.png` | واترمارک ویدیو |
-| `youtube/thumbnail-*.png` | کاور ویدیوی اول و یه کاور خالی |
-| `x/header.png` | هدر ایکس |
-| `linkedin/page-cover.png` | کاور صفحه‌ی لینکدین |
-| `linkedin/personal-cover.png` | کاور پروفایل شخصیت توی لینکدین |
-| `facebook/cover.png` | کاور صفحه‌ی فیس‌بوک |
-| `link-preview.png` | عکسی که کنار لینک دیده می‌شه |
+| `instagram/story-hello.jpg` | اولین استوری |
+| `instagram/*-blank.jpg` | پست، استوری و کاور ریلز خالی، برای متن خودت |
+| `instagram/highlight-*.jpg` | کاور هایلایت‌ها، اسم‌هاشون پایین هست |
+| `youtube/banner.jpg` | بنر کانال. اسم‌ها توی بخشی‌ان که همه‌ی دستگاه‌ها نشون می‌دن. |
+| `youtube/watermark.jpg` | واترمارک ویدیو |
+| `youtube/thumbnail-*.jpg` | کاور ویدیوی اول و یه کاور خالی |
+| `x/header.jpg` | هدر ایکس |
+| `linkedin/page-cover.jpg` | کاور صفحه‌ی لینکدین |
+| `linkedin/personal-cover.jpg` | کاور پروفایل شخصیت توی لینکدین |
+| `facebook/cover.jpg` | کاور صفحه‌ی فیس‌بوک |
+| `link-preview.jpg` | عکسی که کنار لینک دیده می‌شه |
 
 ## بیوها
 
@@ -115,11 +115,11 @@ Free and open source, for Windows.
 
 | کاور | اسم |
 |---|---|
-| `highlight-about.png` | دسک‌چین | About |
-| `highlight-layouts.png` | مدل‌ها | Layouts |
-| `highlight-download.png` | دانلود | Download |
-| `highlight-help.png` | راهنما | Help |
-| `highlight-you.png` | دسکتاپ شما | Yours |
+| `highlight-about.jpg` | دسک‌چین | About |
+| `highlight-layouts.jpg` | مدل‌ها | Layouts |
+| `highlight-download.jpg` | دانلود | Download |
+| `highlight-help.jpg` | راهنما | Help |
+| `highlight-you.jpg` | دسکتاپ شما | Yours |
 
 ## کپشن‌ها
 
