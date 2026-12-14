@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Deskchin.Render;
+using Deskchin.Shared;
 namespace Deskchin.Shell;
 
 /// <summary>Rebuilds a monitor's wallpaper the way Windows paints it: fill, fit, stretch, tile, centre or span.</summary>

@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Input;
 using Deskchin.App;
 using Deskchin.Core;
+using Deskchin.Shared;
 using Deskchin.Shell;
 using Grid = Deskchin.Core.Grid;
 using Point = System.Windows.Point;

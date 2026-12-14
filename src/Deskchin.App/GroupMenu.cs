@@ -1,5 +1,6 @@
 using System.Windows.Controls;
 using Deskchin.Core;
+using Deskchin.Shared;
 namespace Deskchin.App;
 
 /// <summary>The list of groups an icon can be moved to, the same wherever it opens.</summary>

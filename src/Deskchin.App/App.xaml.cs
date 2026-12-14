@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
+using Deskchin.Shared;
 using Deskchin.Shell;
 namespace Deskchin.App;
 

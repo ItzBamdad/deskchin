@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using Deskchin.Core;
+using Deskchin.Shared;
 using Grid = System.Windows.Controls.Grid;
 namespace Deskchin.App;
 
@@ -80,7 +81,7 @@ public partial class MainWindow
 
     Button Item(DesktopIcon icon)
     {
-        var face = new StackPanel { Width = 74, Margin = new(0, 6, 0, 4) }; face.Children.Add(new Image { Source = _desk.Image(icon.Id), Width = 36, Height = 36, FlowDirection = FlowDirection.LeftToRight });
+        var face = new StackPanel { Width = 74, Margin = new(0, 6, 0, 4) }; face.Children.Add(new Image { Source = _desk.Image(icon.Id).Shown(), Width = 36, Height = 36, FlowDirection = FlowDirection.LeftToRight });
         face.Children.Add(new TextBlock { Text = icon.Name, FontSize = 11.5, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new(3, 5, 3, 0), FlowDirection = icon.Name.Any(c => c is >= '\u0590' and <= '\u08ff') ? FlowDirection.RightToLeft : FlowDirection.LeftToRight });
         var b = new Button { Style = (Style)FindResource("Soft"), Background = Brushes.Transparent, Height = double.NaN, Padding = new(0), Content = face, ToolTip = icon.Name }; AutomationProperties.SetName(b, $"{icon.Name}, {_desk.NameOf(icon.Group)}"); Point? from = null;
         b.Click += (_, _) =>

@@ -1,5 +1,6 @@
 using Deskchin.App;
 using Deskchin.Core;
+using Deskchin.Shared;
 using Deskchin.Shell;
 namespace Deskchin.Tests;
 

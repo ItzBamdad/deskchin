@@ -2,30 +2,8 @@ using System.IO;
 using System.Runtime.InteropServices;
 using Deskchin.Core;
 using Deskchin.Render;
+using Deskchin.Shared;
 namespace Deskchin.Shell;
-
-/// <summary>A rectangle in the same coordinates as the icons.</summary>
-public readonly record struct Area(int Left, int Top, int Width, int Height)
-{
-    public bool Contains(int x, int y) => x >= Left && x < Left + Width && y >= Top && y < Top + Height;
-}
-
-/// <summary>One monitor: where it is, the grid icons sit on, and whether it is Windows' main display.</summary>
-/// <param name="Corner">Its top-left corner as Windows numbers the screens, where the main display starts at 0, 0.</param>
-public sealed record Screen(Grid Grid, Area Bounds, Spot Corner, bool Main);
-
-/// <summary>What the desktop looked like at one moment. Screens go from left to right.</summary>
-public sealed record DesktopState(IReadOnlyList<DesktopIcon> Icons, IReadOnlyList<Screen> Screens, int IconSize, uint Flags)
-{
-    /// <summary>Display scaling, 1.5 for 150 %.</summary>
-    public double Scale { get; init; } = 1;
-    public bool AutoArrange => (Flags & DesktopView.AutoArrangeFlag) != 0;
-    public bool SnapToGrid => (Flags & DesktopView.SnapFlag) != 0;
-    public int MainScreen => Math.Max(0, Screens.ToList().FindIndex(s => s.Main));
-
-    /// <summary>The monitor an icon is on. One that got lost outside every monitor counts for the main display.</summary>
-    public int ScreenOf(int x, int y) { for (var i = 0; i < Screens.Count; i++) if (Screens[i].Bounds.Contains(x, y)) return i; return MainScreen; }
-}
 
 /// <summary>
 /// Talks to the desktop that Explorer is showing. Call it from the interface thread.
@@ -33,7 +11,7 @@ public sealed record DesktopState(IReadOnlyList<DesktopIcon> Icons, IReadOnlyLis
 /// </summary>
 public static class DesktopView
 {
-    internal const uint AutoArrangeFlag = 1, SnapFlag = 4;
+    const uint AutoArrangeFlag = DesktopState.AutoArrangeFlag, SnapFlag = DesktopState.SnapFlag;
     const uint FolderAttribute = 0x20000000, ParsingName = 0x80028000;
     static readonly Guid ShellItem = typeof(IShellItem).GUID;
 

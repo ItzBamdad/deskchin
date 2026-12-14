@@ -13,6 +13,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Deskchin.Core\Deskchin.Core.csproj" />
+    <ProjectReference Include="..\Deskchin.Shared\Deskchin.Shared.csproj" />
     <ProjectReference Include="..\Deskchin.Render\Deskchin.Render.csproj" />
     <ProjectReference Include="..\Deskchin.Shell\Deskchin.Shell.csproj" />
   </ItemGroup>

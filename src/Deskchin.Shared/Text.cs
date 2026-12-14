@@ -1,9 +1,9 @@
 using Deskchin.Core;
 using Deskchin.Render;
-namespace Deskchin.App;
+namespace Deskchin.Shared;
 
 /// <summary>Every word in the interface, in both languages. Button names follow the brand guide and never change.</summary>
-static class Text
+public static class Text
 {
     public static bool Fa { get; set; }
     static string T(string en, string fa) => Fa ? fa : en;

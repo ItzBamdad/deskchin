@@ -3,6 +3,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using Deskchin.Core;
+using Deskchin.Shared;
 using Grid = Deskchin.Core.Grid;
 namespace Deskchin.App;
 

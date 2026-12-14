@@ -5,6 +5,7 @@ using System.Windows.Automation.Peers;
 using System.Windows.Input;
 using System.Windows.Media;
 using Deskchin.Core;
+using Deskchin.Shared;
 namespace Deskchin.App;
 
 /// <summary>Lies over the desktop map in the layout maker. Areas are drawn, moved and resized on it, cell by cell.</summary>

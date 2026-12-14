@@ -1,9 +1,8 @@
-using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Deskchin.Core;
 using Deskchin.Render;
-namespace Deskchin.App;
+namespace Deskchin.Shared;
 
 public sealed class Settings
 {

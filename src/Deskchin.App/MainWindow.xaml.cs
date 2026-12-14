@@ -9,6 +9,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using Deskchin.Core;
 using Deskchin.Render;
+using Deskchin.Shared;
 using Deskchin.Shell;
 using LayoutKind = Deskchin.Core.LayoutKind;
 namespace Deskchin.App;
@@ -20,7 +21,7 @@ public partial class MainWindow : Window
 
     public MainWindow(Settings settings)
     {
-        _settings = settings; _desk = new(settings); Text.Fa = (settings.Language ?? CultureInfo.CurrentUICulture.TwoLetterISOLanguageName) == "fa";
+        _settings = settings; _desk = new(settings, new WindowsDesktop(Settings.Folder)); Text.Fa = (settings.Language ?? CultureInfo.CurrentUICulture.TwoLetterISOLanguageName) == "fa";
         Look.Apply(settings.Theme, Text.Fa); InitializeComponent();
         Map.PinToggled += i => { _desk.Pin(i.Id); ShowPreview(false); }; Map.Regrouped += (i, g) => Regroup(i, g, () => ShowPreview(true)); Canvas.Changed += ShowMaker;
         SourceInitialized += (_, _) => PaintFrame(); Loaded += (_, _) => Reload();
@@ -63,7 +64,7 @@ public partial class MainWindow : Window
     {
         try { _desk.Refresh(); }
         catch (Exception e) when (e is COMException or InvalidOperationException or InvalidCastException) { _ready = false; Only(Trouble); return; }
-        _ready = true; _screens = Connected; BuildTabs(); Glow.Source = _desk.WallGlow; LookSwitch.IsChecked = _desk.HasLook; BuildLayouts(); ShowPicker(); CheckLook();
+        _ready = true; _screens = Connected; BuildTabs(); Glow.Source = _desk.WallGlow.Shown(); LookSwitch.IsChecked = _desk.HasLook; BuildLayouts(); ShowPicker(); CheckLook();
     }
 
     Stage StageOf(int screens) => Stage.Of(_desk.State, screens);
@@ -131,7 +132,7 @@ public partial class MainWindow : Window
     {
         var screens = ScreensFor(_choice); var stage = StageOf(screens); EditOwn.Visibility = _choice.Own is null ? Visibility.Collapsed : Visibility.Visible;
         var (name, note) = _choice.Own is { } own ? (own.Name, Text.OwnNote) : _choice.Kind is { } k ? Text.Layout(k, screens) : Text.Keep; LayoutName.Text = name; LayoutNote.Text = note; ArrangeButton.Content = _choice.Keeps ? Text.ApplyLook : Text.Arrange; ArrangeButton.IsEnabled = stage.Real && !_busy;
-        LookSwitch.Content = Text.LookSwitch(Theme); var (change, leave, admin) = _desk.LookCounts(); var on = LookSwitch.IsChecked == true; LookNote.Text = on ? Text.LookNote(change, leave, admin, _desk.LookReachesTaskbar) : ""; LookNote.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        LookSwitch.Content = Text.LookSwitch(Theme); var (change, leave, admin) = _desk.LookCounts(); var on = LookSwitch.IsChecked == true; LookNote.Text = on ? Text.LookNote(change, leave, admin, _desk.LookShowsElsewhere) : ""; LookNote.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
         Map.Show(_desk, stage, _desk.Plan(_choice, stage), Theme, on ? Theme : null, play); PutBackButton.IsEnabled = _desk.CanPutBack && !_busy;
 
         GroupList.Children.Clear();

@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using Deskchin.Core;
 using Deskchin.Render;
+using Deskchin.Shared;
 using Deskchin.Shell;
 namespace Deskchin.App;
 
@@ -41,7 +42,7 @@ sealed class DesktopMap : FrameworkElement
     public void Show(Desk desk, Stage stage, IReadOnlyDictionary<string, Spot> to, IconLook theme, IconLook? look, bool play)
     {
         _desk = desk; _stage = stage; _from = Desk.Places(stage.Icons); _to = to; _theme = theme; _images.Clear();
-        if (Live) { Focusable = !Passive; AutomationProperties.SetName(this, Text.MapName); foreach (var i in stage.Icons) _images[i.Id] = look is { } l ? desk.Image(i, to[i.Id], l, 96, stage) : desk.Image(i.Id); }
+        if (Live) { Focusable = !Passive; AutomationProperties.SetName(this, Text.MapName); foreach (var i in stage.Icons) _images[i.Id] = (look is { } l ? desk.Image(i, to[i.Id], l, 96, stage) : desk.Image(i.Id)).Shown(); }
         if (play) Play(); else { BeginAnimation(ProgressProperty, null); Progress = 1; }
         InvalidateMeasure(); InvalidateVisual();
     }
@@ -94,7 +95,7 @@ sealed class DesktopMap : FrameworkElement
         for (var n = 0; n < stage.Screens.Count; n++)
         {
             var r = OnMap(stage.Screens[n].Bounds); var work = OnMap(new(stage.Grids[n].Left, stage.Grids[n].Top, stage.Grids[n].Width, stage.Grids[n].Height)); if (stage.Screens.Count > 1) work.Inflate(2, 2);
-            dc.PushClip(new RectangleGeometry(r, radius, radius)); dc.DrawImage(desk.Walls[stage.Source[n]], r);
+            dc.PushClip(new RectangleGeometry(r, radius, radius)); dc.DrawImage(desk.Walls[stage.Source[n]].Shown(), r);
             work.Intersect(r); dc.DrawGeometry(_theme == IconLook.Glass ? Bar : DarkBar, null, new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(r), new RectangleGeometry(work)));      // whatever is outside the work area is the taskbar
             dc.Pop(); r.Inflate(-.5, -.5); dc.DrawRoundedRectangle(null, rim, r, radius, radius);
         }

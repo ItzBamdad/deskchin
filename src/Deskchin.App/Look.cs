@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Deskchin.Render;
+using Deskchin.Shared;
 namespace Deskchin.App;
 
 /// <summary>Colours, fonts and logo for each theme and language. Values come from brand/README.md.</summary>

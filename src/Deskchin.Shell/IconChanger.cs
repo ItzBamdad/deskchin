@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using Deskchin.Core;
 using Deskchin.Render;
+using Deskchin.Shared;
 namespace Deskchin.Shell;
 
 /// <summary>One icon Deskchin has changed, with what it was before. Values holds registry entries for system icons.</summary>
@@ -13,8 +14,6 @@ public sealed record Changed(string Path, string Original, string IconFile)
 {
     public Dictionary<string, string?>? Values { get; init; }
 }
-
-public sealed record ChangeResult(int Done, int Refused, int Skipped);
 
 /// <summary>
 /// Swaps desktop icons for rendered ones and puts them back. The original of every icon is on disk before that icon is touched.

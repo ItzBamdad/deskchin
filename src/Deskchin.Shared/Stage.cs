@@ -1,9 +1,8 @@
 using Deskchin.Core;
-using Deskchin.Shell;
-namespace Deskchin.App;
+namespace Deskchin.Shared;
 
 /// <summary>What to arrange by: a ready-made layout, one of the user's own, or neither, which keeps today's places.</summary>
-readonly record struct Choice(LayoutKind? Kind, Preset? Own)
+public readonly record struct Choice(LayoutKind? Kind, Preset? Own)
 {
     public bool Keeps => Kind is null && Own is null;
     public bool Freeform => Kind is { } k && Layouts.IsFreeform(k);
@@ -12,7 +11,7 @@ readonly record struct Choice(LayoutKind? Kind, Preset? Own)
 /// <summary>The monitors a layout works with, and the icons on them.</summary>
 /// <param name="Source">For each of them, the connected monitor it is, or the one it imitates.</param>
 /// <param name="Real">False when there are fewer monitors connected, so this is only for looking.</param>
-sealed record Stage(IReadOnlyList<Screen> Screens, IReadOnlyList<int> Source, int Main, IReadOnlyList<DesktopIcon> Icons, bool Real)
+public sealed record Stage(IReadOnlyList<Screen> Screens, IReadOnlyList<int> Source, int Main, IReadOnlyList<DesktopIcon> Icons, bool Real)
 {
     public IReadOnlyList<Grid> Grids { get; } = Screens.Select(s => s.Grid).ToList();
     public Area Bounds { get; } = Around(Screens);

@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Windows.Media.Imaging;
 using Deskchin.Core;
 using Deskchin.Render;
+using Deskchin.Shared;
 using Deskchin.Shell;
 namespace Deskchin.Tests;
 
