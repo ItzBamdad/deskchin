@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="brand/github/readme-graphite.png">
-  <img alt="Deskchin | دسک‌چین" src="brand/github/readme-glass.png">
+  <source media="(prefers-color-scheme: dark)" srcset="brand/github/readme-graphite.webp">
+  <img alt="Deskchin | دسک‌چین" src="brand/github/readme-glass.webp">
 </picture>
 
 English | [فارسی](README.fa.md)
@@ -11,7 +11,11 @@ English | [فارسی](README.fa.md)
 
 Deskchin arranges your Windows desktop icons in the layout you pick. Free, open source, and said "desk-cheen".
 
-> **Early version.** It runs, but there is no release to download yet. You can build it yourself, see below. Windows is the main version; [macOS and Linux](#macos-and-linux) are experimental.
+**[Download Deskchin](https://github.com/ItzBamdad/deskchin/releases/latest)** for Windows, macOS or Linux.
+
+![Picking the three-sided layout, switching the icons to Glass and then Graphite, and pressing Arrange](docs/pictures/demo-en.webp)
+
+> **Early version.** Windows is the main version; [macOS and Linux](#macos-and-linux) are experimental.
 
 ## What it does
 
@@ -27,6 +31,17 @@ Deskchin arranges your Windows desktop icons in the layout you pick. Free, open 
 - **Two languages:** Persian and English, with one click between them.
 - **Stay on your PC:** nothing is uploaded, and your files are never moved.
 
+## Screenshots
+
+The pictures use a made-up desktop.
+
+| | |
+|---|---|
+| ![Ten layouts drawn on the user's own wallpaper](docs/pictures/layouts-en.webp) | ![Preview of the frame layout with Graphite icons](docs/pictures/preview-graphite-en.webp) |
+| Pick a layout | See the result first, here with Graphite icons |
+| ![Three areas drawn on the desktop picture](docs/pictures/own-layout-en.webp) | ![Apps and files sorted into groups](docs/pictures/groups-en.webp) |
+| Draw your own layout | Change the groups |
+
 ## Requirements
 
 - **Windows:** Windows 10 (1809 or later) or Windows 11.
@@ -36,6 +51,7 @@ Deskchin arranges your Windows desktop icons in the layout you pick. Free, open 
 ## Good to know
 
 - Glass and Graphite icons are drawn over your wallpaper. If you change the wallpaper, Deskchin offers to redraw them.
+- Changed the display scaling in Windows? Sign out and in once before you redraw the icons. Until then Windows itself keeps showing icons at the old size.
 - Shortcuts shared by everyone on the PC need admin access once. Say no and they simply stay as they are.
 - Ordinary files and folders keep their icons, and Windows' small shortcut arrow stays.
 - Restyled icons change on the desktop only. Start and the taskbar keep the original ones, unless your desktop icons are set to a size as small as the taskbar's.
@@ -115,6 +131,7 @@ Settings, saved layouts and original icons are kept in `%LOCALAPPDATA%\Deskchin`
 | [`src/Deskchin.Ui`](src/Deskchin.Ui) | The interface on macOS and Linux |
 | [`src/Deskchin.Setup`](src/Deskchin.Setup) | The Windows installer |
 | [`packaging/`](packaging) | Scripts that make the files to install |
+| [`tests/Deskchin.Demo`](tests/Deskchin.Demo) | Takes the pictures on this page |
 | [`brand/`](brand/README.md) | Logo, colours, type, voice |
 | [`docs/`](docs/superpowers/specs/2026-12-14-deskchin-design.md) | Design of the app |
 | [`spikes/`](spikes/icon-themes) | The icon rendering experiment |
