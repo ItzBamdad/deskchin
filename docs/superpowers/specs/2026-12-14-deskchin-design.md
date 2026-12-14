@@ -13,6 +13,8 @@ Desktops get messy and tidying them by hand is tedious. The owner wants an app w
 - MIT, bilingual repository, private until the owner publishes it.
 - Second round: a three-sided layout, layouts for two and three monitors, layouts the user builds, groups the user defines for programs and files, and restyled icons that change on the desktop only.
 
+- Third round: the same app for macOS and Linux. The owner has neither and cannot test them.
+
 ## Goals
 1. Choose, preview, arrange, put back. Four steps, no manual needed.
 2. Never lose the user's arrangement: every run saves a snapshot first.
@@ -34,6 +36,23 @@ Moving an icon without a preview. Changing icons with no way back. Sending anyth
 | `Deskchin.Tests` | Tests for Core and Render | Core, Render |
 
 .NET 8, C#, WPF. *(builder's call: the SDK is installed, WPF handles right-to-left text and custom drawing well)*
+
+## macOS and Linux (experimental)
+| Project | Job | Depends on |
+|---|---|---|
+| `Deskchin.Shared` | What every system shares: texts, settings, history, the arrange and put-back steps, and `IDesktop`, the small interface each desktop fills in | Core, Render |
+| `Deskchin.Platforms` | `MacDesktop`, `GnomeDesktop`, `KdeDesktop` | Shared |
+| `Deskchin.Ui` | The same window in Avalonia | Platforms |
+| `Deskchin.LiveCheck` | Arranges a real desktop and compares screenshots. Only starts on a test machine | Platforms |
+
+How each desktop is reached, and what was learned on real machines:
+- **Finder** takes positions through AppleScript. It reports its sorting and Stacks as off at once, but the screen follows only after Finder starts again. Deskchin asks it to quit and never forces it, because a forced Finder loses positions. macOS opens a new Finder within half a second, so the process number shows the change. A custom icon is two extended attributes; both are saved first. macOS hands out the old picture for a while, so a custom icon is read from the file itself.
+- **Ubuntu** keeps each position as a GIO note on the file, read by the Desktop Icons NG extension. Versions before 50 put the dock's margin on the wrong side in right-to-left languages, so a column ends up under the dock. Deskchin leaves that column empty.
+- **KDE Plasma** keeps cells in its own settings, changed through its script language. Names must be spelled exactly as Plasma spells them. In a right-to-left language that Qt is translated to, the whole grid is turned around.
+
+The screenshot has the last word: a desktop can say that it moved an icon and show something else. `live.yml` runs this on macOS 26, Ubuntu 24.04 and 26.04, and Plasma 5.27 and 6, the Linux ones in English and Persian. `package.yml` builds the disk images, `.deb` and `.tar.gz` files and opens one of each on a fresh machine.
+
+Not tried: everyday use by a person, a Mac with several monitors or a Retina screen, macOS before 26, Intel Macs, ARM Linux, scaling on Linux, other distributions. Several monitors on KDE are not supported; only the one that holds the icons is arranged.
 
 ## Windows installer
 

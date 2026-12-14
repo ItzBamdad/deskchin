@@ -11,7 +11,7 @@ English | [فارسی](README.fa.md)
 
 Deskchin arranges your Windows desktop icons in the layout you pick. Free, open source, and said "desk-cheen".
 
-> **Early version.** It runs, but there is no release to download yet. You can build it yourself, see below.
+> **Early version.** It runs, but there is no release to download yet. You can build it yourself, see below. Windows is the main version; [macOS and Linux](#macos-and-linux) are experimental.
 
 ## What it does
 
@@ -29,7 +29,9 @@ Deskchin arranges your Windows desktop icons in the layout you pick. Free, open 
 
 ## Requirements
 
-Windows 10 (1809 or later) or Windows 11.
+- **Windows:** Windows 10 (1809 or later) or Windows 11.
+- **macOS, experimental:** macOS 12 or later, on Apple silicon or Intel. Tried on macOS 26 only.
+- **Linux, experimental:** Ubuntu's own desktop (24.04 and 26.04, with its Desktop Icons extension on), or KDE Plasma 5.27 or 6. Other desktops, such as Xfce and Cinnamon, do not work yet.
 
 ## Good to know
 
@@ -57,6 +59,30 @@ The Windows installer needs no admin rights and no internet. It speaks Persian a
 
 To make the files yourself, run `powershell -File packaging\windows.ps1`. They land in `dist`.
 
+## macOS and Linux
+
+The same layouts, groups, preview, "Put back", themes and languages. These versions are tested automatically on real macOS, Ubuntu and KDE machines in the cloud: Deskchin moves the icons, a screenshot shows where they landed, and everything is put back. Linux is tested in English and in Persian. **Nobody has used them day to day yet.**
+
+**Opening it on a Mac.** The app has no Apple signature yet, so macOS blocks it the first time. Try to open it once, then go to System Settings, Privacy & Security, and choose **Open Anyway**. When macOS asks whether Deskchin may control Finder, choose **Allow**. That is how it moves your icons.
+
+**Installing on Ubuntu or Debian.** `sudo apt install ./deskchin_0.1.0_amd64.deb`. For other systems, unpack the `.tar.gz` and run `Deskchin`.
+
+What to know:
+
+- **Mac with sorting or Stacks on:** Finder has to start again to turn them off, so its open windows close. "Put back" turns them on again.
+- **Glass and Graphite icons:** on a Mac only aliases change, on Linux only launchers. Files, folders and apps keep their icons.
+- **Linux keeps icons on a grid:** Circle and Heart come out a little stepped.
+- **Dock and panel icons** stay as they are.
+
+Not tried yet:
+
+- a Mac with several monitors, a Retina screen, or any macOS before 26
+- Deskchin on an Intel Mac or an ARM Linux PC (the files are built, not opened)
+- several monitors on KDE, where Deskchin only arranges the monitor that holds the icons
+- display scaling on Linux, and Linux other than Ubuntu
+
+If you try one of these, a [report](https://github.com/ItzBamdad/deskchin/issues) helps a lot.
+
 ## Build it
 
 You need the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) on Windows.
@@ -66,7 +92,15 @@ dotnet run --project src/Deskchin.App
 dotnet test --filter "Needs!=Desktop"
 ```
 
-Settings, saved layouts and original icons are kept in `%LOCALAPPDATA%\Deskchin`.
+On macOS and Linux, run the other interface. The second command makes a disk image on a Mac, the third a `.deb` and a `.tar.gz` on Ubuntu. They land in `dist`.
+
+```bash
+dotnet run --project src/Deskchin.Ui
+bash packaging/mac.sh arm64      # or x64
+bash packaging/linux.sh x64      # or arm64
+```
+
+Settings, saved layouts and original icons are kept in `%LOCALAPPDATA%\Deskchin`, on a Mac in `~/Library/Application Support/Deskchin`, and on Linux in `~/.local/share/Deskchin`.
 
 ## Project
 
@@ -75,8 +109,12 @@ Settings, saved layouts and original icons are kept in `%LOCALAPPDATA%\Deskchin`
 | [`src/Deskchin.Core`](src/Deskchin.Core) | Layouts, icon recognition, history |
 | [`src/Deskchin.Render`](src/Deskchin.Render) | Glass and Graphite icon drawing |
 | [`src/Deskchin.Shell`](src/Deskchin.Shell) | Everything that talks to Windows |
-| [`src/Deskchin.App`](src/Deskchin.App) | The interface |
+| [`src/Deskchin.App`](src/Deskchin.App) | The interface on Windows |
+| [`src/Deskchin.Shared`](src/Deskchin.Shared) | What every system shares: texts, settings, arranging and putting back |
+| [`src/Deskchin.Platforms`](src/Deskchin.Platforms) | Everything that talks to Finder, Ubuntu and KDE |
+| [`src/Deskchin.Ui`](src/Deskchin.Ui) | The interface on macOS and Linux |
 | [`src/Deskchin.Setup`](src/Deskchin.Setup) | The Windows installer |
+| [`packaging/`](packaging) | Scripts that make the files to install |
 | [`brand/`](brand/README.md) | Logo, colours, type, voice |
 | [`docs/`](docs/superpowers/specs/2026-12-14-deskchin-design.md) | Design of the app |
 | [`spikes/`](spikes/icon-themes) | The icon rendering experiment |
