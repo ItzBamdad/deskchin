@@ -6,7 +6,8 @@ namespace Deskchin.Ui;
 
 static class Program
 {
-    static readonly string Door = "ItzBamdad.Deskchin." + Environment.UserName;
+    // Short, because macOS allows only about a hundred characters for the whole address.
+    static readonly string Door = "Deskchin." + Environment.UserName;
 
     [STAThread]
     public static int Main(string[] args)

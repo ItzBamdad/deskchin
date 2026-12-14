@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Deskchin
+Name[fa]=دسک‌چین
+Comment=Arranges your desktop icons in the layout you pick
+Comment[fa]=آیکون‌های دسکتاپت رو با مدلی که انتخاب می‌کنی می‌چینه
+Exec=deskchin
+Icon=deskchin
+Categories=Utility;
+StartupWMClass=Deskchin

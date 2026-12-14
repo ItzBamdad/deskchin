@@ -1,0 +1,41 @@
+# Builds the files for macOS and Linux and opens each one once. Started by hand, or by [package] in a commit message.
+name: Package
+on:
+  workflow_dispatch:
+  push: { branches: [mac-linux] }
+permissions: { contents: read }
+concurrency: { group: package, cancel-in-progress: true }
+env: { DOTNET_NOLOGO: "true", DOTNET_CLI_TELEMETRY_OPTOUT: "true" }
+jobs:
+  mac:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[package]')
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 8.0.x }
+      - run: bash packaging/mac.sh arm64 && bash packaging/mac.sh x64
+      - name: Open it from the disk image
+        run: |
+          hdiutil attach -quiet dist/*apple-silicon.dmg; cp -R /Volumes/Deskchin/Deskchin.app /Applications/; mkdir -p seen; echo hi > ~/Desktop/notes.txt; mkdir -p ~/Desktop/Work
+          open -a /Applications/Deskchin.app; sleep 15; screencapture -x seen/mac.png; pgrep -x Deskchin; file /Applications/Deskchin.app/Contents/MacOS/Deskchin; cat ~/Library/Application\ Support/Deskchin/crash.txt 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mac, path: "dist/*.dmg\nseen/*", retention-days: 7 }
+  linux:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[package]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 8.0.x }
+      - run: bash packaging/linux.sh x64 && bash packaging/linux.sh arm64
+      - name: Install and open it
+        run: |
+          sudo apt-get update -q; sudo apt-get install -yq ./dist/*_amd64.deb; sudo apt-get install -yq xvfb imagemagick desktop-file-utils > /dev/null; desktop-file-validate /usr/share/applications/deskchin.desktop; mkdir -p seen
+          xvfb-run -s '-screen 0 1440x900x24' bash -c 'deskchin & sleep 8; import -window root seen/linux.png; kill %1'; cat ~/.local/share/Deskchin/crash.txt 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: linux, path: "dist/*.deb\ndist/*.tar.gz\nseen/*", retention-days: 7 }
