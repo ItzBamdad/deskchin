@@ -1,0 +1,9 @@
+using System.Globalization; using System.Windows; using System.Windows.Media; using System.IO;
+static class P{ [STAThread] static void Main(string[] a){ // fontfile text tracking(em) outfile
+  var gt=new GlyphTypeface(new Uri(a[0])); var fam=new FontFamily(new Uri(Path.GetDirectoryName(a[0])+"\\"),"./"+Path.GetFileName(a[0])+"#"+(gt.Win32FamilyNames.Values.First()));
+  var tf=new Typeface(fam,gt.Style,gt.Weight,gt.Stretch); var txt=File.ReadAllText(a[1]).Trim(); double tr=double.Parse(a[2],CultureInfo.InvariantCulture); const double sz=200;
+  Geometry g; if(tr==0){ g=new FormattedText(txt,new CultureInfo("fa-IR"),FlowDirection.RightToLeft,tf,sz,Brushes.Black,1).BuildGeometry(new Point(2000,0)); }
+  else { var gg=new GeometryGroup{FillRule=FillRule.Nonzero}; double x=0; foreach(var c in txt){ var i=gt.CharacterToGlyphMap[c]; var o=gt.GetGlyphOutline(i,sz,sz).Clone(); o.Transform=new TranslateTransform(x,0); gg.Children.Add(o); x+=(gt.AdvanceWidths[i]+tr)*sz; } g=gg; }
+  var p=PathGeometry.CreateFromGeometry(g).GetFlattenedPathGeometry(0.0001,ToleranceType.Absolute); var pg=PathGeometry.CreateFromGeometry(g); using var w=new StreamWriter(a[3]);
+  w.WriteLine(FormattableString.Invariant($"# {g.Bounds.X} {g.Bounds.Y} {g.Bounds.Width} {g.Bounds.Height} {gt.FamilyNames.Values.First()} {gt.Weight}"));
+  foreach(var f in pg.Figures){ var one=new PathGeometry(new[]{f.Clone()}); var b=one.Bounds; w.WriteLine(FormattableString.Invariant($"{b.X:F1} {b.Y:F1} {b.Width:F1} {b.Height:F1}|")+one.ToString(CultureInfo.InvariantCulture)); } } }

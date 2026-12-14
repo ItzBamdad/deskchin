@@ -1,0 +1,19 @@
+# Build output
+bin/
+obj/
+publish/
+__pycache__/
+.vs/
+*.user
+
+# Anjoman Max is a commercial font (fontiran.com). Never commit it.
+*.ttf
+*.otf
+brand/fonts/
+# Open fonts (SIL OFL) may ship
+!assets/fonts/*.ttf
+
+# Local only: rejected brand routes and screenshots of a personal desktop
+brand/explorations/
+brand/deskchin/
+brand/previews/
