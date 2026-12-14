@@ -8,12 +8,12 @@ public class LayoutTests
     static readonly Grid Small = new(0, 40, 1366, 688, 76, 100, 14, 2);
 
     static List<DesktopIcon> Icons(int count, int pinned = 0) => Enumerable.Range(0, count).Select(i =>
-        new DesktopIcon($"id{i}", $"App {i}", $@"C:\app{i}.lnk", IconKind.Shortcut, 14 + 76 * (i / 10), 2 + 100 * (i % 10)) { Category = (Category)(i * 7 % 13), Pinned = i < pinned }).ToList();
+        new DesktopIcon($"id{i}", $"App {i}", $@"C:\app{i}.lnk", IconKind.Shortcut, 14 + 76 * (i / 10), 2 + 100 * (i % 10)) { Category = (Category)(i * 7 % 19), Pinned = i < pinned }).ToList();
 
     public static TheoryData<LayoutKind, int, int> Cases()
     {
         var data = new TheoryData<LayoutKind, int, int>();
-        foreach (var kind in Enum.GetValues<LayoutKind>()) foreach (var count in new[] { 1, 2, 5, 19, 40, 75 }) foreach (var grid in new[] { 0, 1, 2 }) data.Add(kind, count, grid);
+        foreach (var kind in Layouts.For(1)) foreach (var count in new[] { 1, 2, 5, 19, 40, 75 }) foreach (var grid in new[] { 0, 1, 2 }) data.Add(kind, count, grid);
         return data;
     }
     static Grid Pick(int g) => g switch { 0 => FullHd, 1 => Scaled, _ => Small };
@@ -35,7 +35,7 @@ public class LayoutTests
         Assert.Equal(first.OrderBy(p => p.Key), Layouts.Arrange(kind, icons, Pick(g)).OrderBy(p => p.Key));
     }
 
-    [Theory, InlineData(LayoutKind.Columns), InlineData(LayoutKind.Groups), InlineData(LayoutKind.Zones), InlineData(LayoutKind.Minimal), InlineData(LayoutKind.Dock), InlineData(LayoutKind.Frame), InlineData(LayoutKind.Circle), InlineData(LayoutKind.Heart)]
+    [Theory, InlineData(LayoutKind.Columns), InlineData(LayoutKind.ThreeSides), InlineData(LayoutKind.GroupRows), InlineData(LayoutKind.Groups), InlineData(LayoutKind.Zones), InlineData(LayoutKind.Minimal), InlineData(LayoutKind.Dock), InlineData(LayoutKind.Frame), InlineData(LayoutKind.Circle), InlineData(LayoutKind.Heart)]
     public void Pinned_icons_stay_and_nobody_lands_on_them(LayoutKind kind)
     {
         var icons = Icons(30, pinned: 4); var placed = Layouts.Arrange(kind, icons, FullHd);
@@ -43,7 +43,7 @@ public class LayoutTests
         foreach (var pin in icons.Where(i => i.Pinned)) { Assert.DoesNotContain(pin.Id, placed.Keys); Assert.All(placed.Values, s => Assert.False(FullHd.Overlap(s, new Spot(pin.X, pin.Y)))); }
     }
 
-    [Theory, InlineData(LayoutKind.Columns), InlineData(LayoutKind.Groups), InlineData(LayoutKind.Zones), InlineData(LayoutKind.Minimal), InlineData(LayoutKind.Dock), InlineData(LayoutKind.Frame), InlineData(LayoutKind.Circle), InlineData(LayoutKind.Heart)]
+    [Theory, InlineData(LayoutKind.Columns), InlineData(LayoutKind.ThreeSides), InlineData(LayoutKind.GroupRows), InlineData(LayoutKind.Groups), InlineData(LayoutKind.Zones), InlineData(LayoutKind.Minimal), InlineData(LayoutKind.Dock), InlineData(LayoutKind.Frame), InlineData(LayoutKind.Circle), InlineData(LayoutKind.Heart)]
     public void A_full_screen_fills_up_instead_of_failing(LayoutKind kind)
     {
         var placed = Layouts.Arrange(kind, Icons(Small.Capacity + 20), Small);

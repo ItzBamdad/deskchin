@@ -22,13 +22,21 @@ public class ClassifierTests
     [InlineData("Word", @"C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE", Category.Office)]
     [InlineData("Hades", "steam://rungameid/1145360", Category.Games)]
     [InlineData("Hades II", @"D:\SteamLibrary\steamapps\common\Hades II\Ship\Hades2.exe", Category.Games)]
-    [InlineData("Budget", @"C:\Users\me\Documents\budget.xlsx", Category.Files)]
+    [InlineData("Budget", @"C:\Users\me\Documents\budget.xlsx", Category.Documents)]
+    [InlineData("AutoCAD 2026", @"C:\Program Files\Autodesk\AutoCAD 2026\acad.exe", Category.Engineering)]
+    [InlineData("SOLIDWORKS 2025", "", Category.Engineering)]
+    [InlineData("Instagram", "", Category.Chat)]
+    [InlineData("Minecraft Launcher", @"C:\x\MinecraftLauncher.exe", Category.Games)]
     [InlineData("Something nobody knows", @"C:\x\zzz.exe", Category.Other)]
     public void Recognises_shortcuts(string name, string? target, Category expected) => Assert.Equal(expected, Of(name, target));
 
     [Fact] public void Plain_files_folders_and_system_items()
     {
-        Assert.Equal(Category.Files, Of("chrome notes.txt", null, IconKind.File, @"C:\d\chrome notes.txt"));
+        Assert.Equal(Category.Documents, Of("chrome notes.txt", null, IconKind.File, @"C:\d\chrome notes.txt"));
+        Assert.Equal(Category.Pictures, Of("photo", null, IconKind.File, @"C:\d\photo.JPG"));
+        Assert.Equal(Category.Projects, Of("plan", null, IconKind.File, @"C:\d\plan.dwg"));
+        Assert.Equal(Category.Archives, Of("backup", null, IconKind.File, @"C:\d\backup.zip"));
+        Assert.Equal(Category.Files, Of("thing", null, IconKind.File, @"C:\d\thing.qqq"));
         Assert.Equal(Category.Folders, Of("Games", null, IconKind.Folder, @"C:\d\Games"));
         Assert.Equal(Category.System, Of("Recycle Bin", null, IconKind.System, "::{645FF040}"));
         Assert.Equal(Category.Browser, Of("firefox", null, IconKind.File, @"C:\d\firefox.exe"));
